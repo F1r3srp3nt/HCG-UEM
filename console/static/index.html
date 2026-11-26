@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HCG UEM Console</title>
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">◆</span>
+      <div>
+        <strong>HCG UEM</strong>
+        <span class="sub">Human Identity · Machine Identity · Central Authority</span>
+      </div>
+    </div>
+    <div class="session">
+      <span id="env-badge" class="badge">…</span>
+      <form id="token-form" autocomplete="off">
+        <label for="token" class="sr">HCG Connect access token</label>
+        <input id="token" type="password" placeholder="HCG Connect access token" spellcheck="false">
+        <button type="submit">Use token</button>
+        <button type="button" id="signout" class="ghost">Clear</button>
+      </form>
+    </div>
+  </header>
+  <div class="notice" role="note">
+    Development console. The production administrative surface is the HCG Executive Control Center extension
+    (pending founder approval). Every action here is authorized server-side; this page grants nothing.
+  </div>
+  <div class="layout">
+    <nav id="nav" aria-label="Sections"></nav>
+    <main id="main" tabindex="-1">
+      <p class="muted">Enter an HCG Connect access token to begin.</p>
+    </main>
+  </div>
+  <dialog id="ctx-dialog">
+    <form method="dialog" id="ctx-form">
+      <h3>Device proof required</h3>
+      <p>This operation (<code id="ctx-op"></code>) needs a verified proof from a device assigned to you.</p>
+      <ol>
+        <li>Challenge for your device: <input id="ctx-device" placeholder="hcgd_…" spellcheck="false">
+          <button type="button" id="ctx-issue">Issue challenge</button></li>
+        <li>Confirm it with the HCG UEM client or <code>hcg-uem-devkey confirm</code>:
+          <code id="ctx-challenge" class="copy">—</code></li>
+        <li>Paste the returned context ID: <input id="ctx-id" placeholder="ctx_…" spellcheck="false"></li>
+      </ol>
+      <div class="row">
+        <button value="cancel" class="ghost">Cancel</button>
+        <button value="ok" id="ctx-ok">Continue</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

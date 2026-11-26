@@ -1,0 +1,21 @@
+[
+  {
+    "description": "hcg.uem.proof/1 test vector (test key only; never use in production)",
+    "privateKeyPkcs8": "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg3bAGwH7L/QzHfF4X5/XTz0w/nBr+MgvfnJWR0jCAlc2hRANCAASCyrOtX2gc5Z1Y7xV8Qz+qRqW4+ajRd53Cnq5YmFRat4ZmjgVwpnAJB6DVg0vVWOf8vAj1UmztsDO7uTf9inys",
+    "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEgsqzrV9oHOWdWO8VfEM/qkaluPmo0Xedwp6uWJhUWreGZo4FcKZwCQeg1YNL1Vjn/LwI9VJs7bAzu7k3/Yp8rA==",
+    "fingerprint": "4dddc7971e7a05a18d0d6d66509290a089d6f85f47702e606519d3142f71a56e",
+    "input": {
+      "challengeId": "chl_aaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "nonce": "Zm9vYmFyYmF6cXV4cXV1eA",
+      "deviceId": "hcgd_bbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "credentialId": "cred_cccccccccccccccccccccccccc",
+      "audience": "hcg.uem",
+      "operation": "uem.authenticate",
+      "environment": "development",
+      "accessToken": "example.access.token",
+      "bodySha256": "93a23971a914e5eacbf0a8d25154cda309c3c1c72fbb9914d47c60f3cb681588"
+    },
+    "canonical": "hcg.uem.proof/1\nchl_aaaaaaaaaaaaaaaaaaaaaaaaaa\nZm9vYmFyYmF6cXV4cXV1eA\nhcgd_bbbbbbbbbbbbbbbbbbbbbbbbbb\ncred_cccccccccccccccccccccccccc\nhcg.uem\nuem.authenticate\ndevelopment\ned3c307b046ba3773a2529e45291e845e1c6be2dedc676f0ce1e8d6bac05a3c8\n93a23971a914e5eacbf0a8d25154cda309c3c1c72fbb9914d47c60f3cb681588",
+    "signature": "MEQCIHn9_QsiEi8t7mxTysB5071_nv8lBZCDnNkfRtcwJIv8AiBtZGGrTtYecKOmcvjEXCVUiXE5U9hRsSRiBWkW5SbtKw"
+  }
+]

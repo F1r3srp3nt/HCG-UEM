@@ -1,0 +1,16 @@
+{
+  "contract": "hcg.uem.config/1",
+  "environment": "production",
+  "listen": "127.0.0.1:7700",
+  "dataDir": "/var/lib/hcg-uem",
+  "trustProxyHeaders": true,
+  "console": false,
+  "hcgConnect": {
+    "mode": "jwks",
+    "issuer": "https://qggdyzoydveafkmjgkpq.supabase.co/auth/v1",
+    "jwksUrl": "https://qggdyzoydveafkmjgkpq.supabase.co/auth/v1/.well-known/jwks.json",
+    "trustedClients": [],
+    "ecosystemApi": "https://beta.hakmicapitalgroup.com/api/public/ecosystem/v1"
+  },
+  "features": {}
+}

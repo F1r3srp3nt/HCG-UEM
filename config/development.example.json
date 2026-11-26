@@ -1,0 +1,262 @@
+{
+  "contract": "hcg.uem.config/1",
+  "environment": "development",
+  "listen": "127.0.0.1:7700",
+  "dataDir": "./data/development",
+  "trustProxyHeaders": false,
+  "console": true,
+  "hcgConnect": {
+    "mode": "development",
+    "issuer": "",
+    "jwksUrl": "",
+    "trustedClients": [],
+    "ecosystemApi": "",
+    "developmentTokens": {
+      "dev-founder": {
+        "subject": "00000000-0000-4000-8000-00000000f001",
+        "email": "founder@dev.invalid"
+      },
+      "dev-admin-a": {
+        "subject": "00000000-0000-4000-8000-00000000a001",
+        "email": "admin-a@dev.invalid"
+      },
+      "dev-admin-b": {
+        "subject": "00000000-0000-4000-8000-00000000b001",
+        "email": "admin-b@dev.invalid"
+      },
+      "dev-employee": {
+        "subject": "00000000-0000-4000-8000-00000000e001",
+        "email": "employee@dev.invalid"
+      }
+    },
+    "developmentGrants": [
+      {
+        "subject": "00000000-0000-4000-8000-00000000a001",
+        "organization": "00000000-0000-4000-8000-0000000000c0",
+        "productId": "hcg.uem",
+        "featureKey": "uem.devices.read"
+      },
+      {
+        "subject": "00000000-0000-4000-8000-00000000a001",
+        "organization": "00000000-0000-4000-8000-0000000000c0",
+        "productId": "hcg.uem",
+        "featureKey": "uem.audit.read"
+      },
+      {
+        "subject": "00000000-0000-4000-8000-00000000a001",
+        "organization": "00000000-0000-4000-8000-0000000000c0",
+        "productId": "hcg.uem",
+        "featureKey": "uem.emergency.activate"
+      },
+      {
+        "subject": "00000000-0000-4000-8000-00000000a001",
+        "organization": "00000000-0000-4000-8000-0000000000c0",
+        "productId": "hcg.uem",
+        "featureKey": "uem.enrollment.manage"
+      },
+      {
+        "subject": "00000000-0000-4000-8000-00000000a001",
+        "organization": "00000000-0000-4000-8000-0000000000c0",
+        "productId": "hcg.uem",
+        "featureKey": "uem.approvals.decide"
+      },
+      {
+        "subject": "00000000-0000-4000-8000-00000000a001",
+        "organization": "00000000-0000-4000-8000-0000000000c0",
+        "productId": "hcg.uem",
+        "featureKey": "uem.devices.lifecycle"
+      },
+      {
+        "subject": "00000000-0000-4000-8000-00000000a001",
+        "organization": "00000000-0000-4000-8000-0000000000c0",
+        "productId": "hcg.uem",
+        "featureKey": "uem.devices.assign"
+      },
+      {
+        "subject": "00000000-0000-4000-8000-00000000a001",
+        "organization": "00000000-0000-4000-8000-0000000000c0",
+        "productId": "hcg.uem",
+        "featureKey": "uem.trust.propose"
+      },
+      {
+        "subject": "00000000-0000-4000-8000-00000000a001",
+        "organization": "00000000-0000-4000-8000-0000000000c0",
+        "productId": "hcg.uem",
+        "featureKey": "uem.permissions.manage"
+      },
+      {
+        "subject": "00000000-0000-4000-8000-00000000a001",
+        "organization": "00000000-0000-4000-8000-0000000000c0",
+        "productId": "hcg.uem",
+        "featureKey": "uem.credentials.manage"
+      },
+      {
+        "subject": "00000000-0000-4000-8000-00000000a001",
+        "organization": "00000000-0000-4000-8000-0000000000c0",
+        "productId": "hcg.uem",
+        "featureKey": "uem.posture.confirm"
+      },
+      {
+        "subject": "00000000-0000-4000-8000-00000000a001",
+        "organization": "00000000-0000-4000-8000-0000000000c0",
+        "productId": "hcg.uem",
+        "featureKey": "uem.policy.propose"
+      },
+      {
+        "subject": "00000000-0000-4000-8000-00000000a001",
+        "organization": "00000000-0000-4000-8000-0000000000c0",
+        "productId": "hcg.uem",
+        "featureKey": "uem.emergency.lift"
+      },
+      {
+        "subject": "00000000-0000-4000-8000-00000000a001",
+        "organization": "00000000-0000-4000-8000-0000000000c0",
+        "productId": "hcg.uem",
+        "featureKey": "uem.recovery.manage"
+      },
+      {
+        "subject": "00000000-0000-4000-8000-00000000b001",
+        "organization": "00000000-0000-4000-8000-0000000000c0",
+        "productId": "hcg.uem",
+        "featureKey": "uem.devices.read"
+      },
+      {
+        "subject": "00000000-0000-4000-8000-00000000b001",
+        "organization": "00000000-0000-4000-8000-0000000000c0",
+        "productId": "hcg.uem",
+        "featureKey": "uem.audit.read"
+      },
+      {
+        "subject": "00000000-0000-4000-8000-00000000b001",
+        "organization": "00000000-0000-4000-8000-0000000000c0",
+        "productId": "hcg.uem",
+        "featureKey": "uem.emergency.activate"
+      },
+      {
+        "subject": "00000000-0000-4000-8000-00000000b001",
+        "organization": "00000000-0000-4000-8000-0000000000c0",
+        "productId": "hcg.uem",
+        "featureKey": "uem.enrollment.manage"
+      },
+      {
+        "subject": "00000000-0000-4000-8000-00000000b001",
+        "organization": "00000000-0000-4000-8000-0000000000c0",
+        "productId": "hcg.uem",
+        "featureKey": "uem.approvals.decide"
+      },
+      {
+        "subject": "00000000-0000-4000-8000-00000000b001",
+        "organization": "00000000-0000-4000-8000-0000000000c0",
+        "productId": "hcg.uem",
+        "featureKey": "uem.devices.lifecycle"
+      },
+      {
+        "subject": "00000000-0000-4000-8000-00000000b001",
+        "organization": "00000000-0000-4000-8000-0000000000c0",
+        "productId": "hcg.uem",
+        "featureKey": "uem.devices.assign"
+      },
+      {
+        "subject": "00000000-0000-4000-8000-00000000b001",
+        "organization": "00000000-0000-4000-8000-0000000000c0",
+        "productId": "hcg.uem",
+        "featureKey": "uem.trust.propose"
+      },
+      {
+        "subject": "00000000-0000-4000-8000-00000000b001",
+        "organization": "00000000-0000-4000-8000-0000000000c0",
+        "productId": "hcg.uem",
+        "featureKey": "uem.permissions.manage"
+      },
+      {
+        "subject": "00000000-0000-4000-8000-00000000b001",
+        "organization": "00000000-0000-4000-8000-0000000000c0",
+        "productId": "hcg.uem",
+        "featureKey": "uem.credentials.manage"
+      },
+      {
+        "subject": "00000000-0000-4000-8000-00000000b001",
+        "organization": "00000000-0000-4000-8000-0000000000c0",
+        "productId": "hcg.uem",
+        "featureKey": "uem.posture.confirm"
+      },
+      {
+        "subject": "00000000-0000-4000-8000-00000000b001",
+        "organization": "00000000-0000-4000-8000-0000000000c0",
+        "productId": "hcg.uem",
+        "featureKey": "uem.policy.propose"
+      },
+      {
+        "subject": "00000000-0000-4000-8000-00000000b001",
+        "organization": "00000000-0000-4000-8000-0000000000c0",
+        "productId": "hcg.uem",
+        "featureKey": "uem.emergency.lift"
+      },
+      {
+        "subject": "00000000-0000-4000-8000-00000000b001",
+        "organization": "00000000-0000-4000-8000-0000000000c0",
+        "productId": "hcg.uem",
+        "featureKey": "uem.recovery.manage"
+      }
+    ]
+  },
+  "adminOrganization": "00000000-0000-4000-8000-0000000000c0",
+  "features": {
+    "uem.admin.devices.read": {
+      "productId": "hcg.uem",
+      "featureKey": "uem.devices.read"
+    },
+    "uem.admin.audit.read": {
+      "productId": "hcg.uem",
+      "featureKey": "uem.audit.read"
+    },
+    "uem.admin.emergency.activate": {
+      "productId": "hcg.uem",
+      "featureKey": "uem.emergency.activate"
+    },
+    "uem.admin.enrollment.manage": {
+      "productId": "hcg.uem",
+      "featureKey": "uem.enrollment.manage"
+    },
+    "uem.admin.approvals.decide": {
+      "productId": "hcg.uem",
+      "featureKey": "uem.approvals.decide"
+    },
+    "uem.admin.devices.lifecycle": {
+      "productId": "hcg.uem",
+      "featureKey": "uem.devices.lifecycle"
+    },
+    "uem.admin.devices.assign": {
+      "productId": "hcg.uem",
+      "featureKey": "uem.devices.assign"
+    },
+    "uem.admin.classification.propose": {
+      "productId": "hcg.uem",
+      "featureKey": "uem.trust.propose"
+    },
+    "uem.admin.permissions.manage": {
+      "productId": "hcg.uem",
+      "featureKey": "uem.permissions.manage"
+    },
+    "uem.admin.credentials.manage": {
+      "productId": "hcg.uem",
+      "featureKey": "uem.credentials.manage"
+    },
+    "uem.admin.posture.confirm": {
+      "productId": "hcg.uem",
+      "featureKey": "uem.posture.confirm"
+    },
+    "uem.admin.policy.manage": {
+      "productId": "hcg.uem",
+      "featureKey": "uem.policy.propose"
+    },
+    "uem.admin.emergency.lift": {
+      "productId": "hcg.uem",
+      "featureKey": "uem.emergency.lift"
+    },
+    "uem.admin.recovery.manage": {
+      "productId": "hcg.uem",
+      "featureKey": "uem.recovery.manage"
+    }
+  }
+}
