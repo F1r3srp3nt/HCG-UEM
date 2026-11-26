@@ -182,6 +182,34 @@ type Requirement struct {
 	Sources []c.Provenance `json:"sources,omitempty"`
 	// MaxAge of the observation (0 = no freshness requirement).
 	MaxAge time.Duration `json:"maxAge,omitempty"`
+	// Platforms the requirement applies to (capability registry keys).
+	// Empty = every platform. A device with an unknown platform must meet
+	// EVERY requirement (conservative).
+	Platforms []string `json:"platforms,omitempty"`
+}
+
+// AppliesTo reports whether the requirement applies to platform.
+func (r Requirement) AppliesTo(platform string) bool {
+	if len(r.Platforms) == 0 || platform == "" {
+		return true
+	}
+	for _, p := range r.Platforms {
+		if p == platform {
+			return true
+		}
+	}
+	return false
+}
+
+// ForPlatform filters requirements to those that apply to platform.
+func ForPlatform(reqs []Requirement, platform string) []Requirement {
+	out := make([]Requirement, 0, len(reqs))
+	for _, r := range reqs {
+		if r.AppliesTo(platform) {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 // Unmet returns a reason for every requirement the observations fail.
@@ -243,25 +271,31 @@ type CompliancePolicy struct {
 	Requirements []Requirement `json:"requirements"`
 }
 
-// DefaultCompliance is the initial proposed compliance baseline.
+// DefaultCompliance is the initial proposed compliance baseline. Each
+// requirement is scoped to platforms that can actually report it, so a
+// platform is never held to a check it cannot perform; devices whose
+// platform is unknown must meet all of them.
 func DefaultCompliance() CompliancePolicy {
+	desktop := []string{"macos", "windows", "linux", "server", "virtual_machine", "raspberry_pi"}
+	mobile := []string{"ios", "ipados", "ios_supervised", "ios_jailbroken", "android"}
 	return CompliancePolicy{Revision: 1, StaleAfter: 7 * 24 * time.Hour, Requirements: []Requirement{
-		{Key: "disk.encryption"},
-		{Key: "screenlock.enabled"},
-		{Key: "jailbreak.indicators"},
-		{Key: "os.patch_level", Statuses: []c.ObservationStatus{c.ObsPass, c.ObsInfo}},
+		{Key: "disk.encryption", Platforms: desktop},
+		{Key: "passcode.set", Platforms: mobile},
+		{Key: "jailbreak.indicators", Platforms: mobile},
+		{Key: "system.integrity_protection", Platforms: []string{"macos"}},
+		{Key: "gatekeeper.enabled", Platforms: []string{"macos"}},
 	}}
 }
 
-// Evaluate returns compliance for the observations.
-func (p CompliancePolicy) Evaluate(obs []c.Observation, lastAt *time.Time, now time.Time) (c.ComplianceStatus, []c.Reason) {
+// Evaluate returns compliance for the observations of a device on platform.
+func (p CompliancePolicy) Evaluate(obs []c.Observation, lastAt *time.Time, now time.Time, platform string) (c.ComplianceStatus, []c.Reason) {
 	if lastAt == nil || len(obs) == 0 {
 		return c.ComplianceUnknown, []c.Reason{{Layer: "posture", Code: "posture_unknown", Message: "no posture has been reported"}}
 	}
 	if p.StaleAfter > 0 && now.Sub(*lastAt) > p.StaleAfter {
 		return c.ComplianceStale, []c.Reason{{Layer: "posture", Code: "posture_stale", Message: "the last posture report is stale"}}
 	}
-	if r := Unmet(obs, p.Requirements, now); len(r) > 0 {
+	if r := Unmet(obs, ForPlatform(p.Requirements, platform), now); len(r) > 0 {
 		for _, x := range r {
 			if x.Code == "posture_failed" {
 				return c.ComplianceNonCompliant, r

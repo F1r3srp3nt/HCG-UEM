@@ -160,7 +160,11 @@ type Service struct {
 
 	ipLimiter     *ratelimit.Limiter
 	deviceLimiter *ratelimit.Limiter
+	challengeIP   *ratelimit.Limiter
 }
+
+// MaxPendingChallenges bounds memory used by outstanding challenges.
+const MaxPendingChallenges = 100000
 
 // New creates the service, loading state from store (or initialising it).
 func New(cfg Config, store registry.Store, log *audit.Log, v connect.Verifier, a connect.Authority) (*Service, error) {
@@ -190,7 +194,7 @@ func New(cfg Config, store registry.Store, log *audit.Log, v connect.Verifier, a
 	}
 	s := &Service{cfg: cfg, store: store, audit: log, verifier: v, authority: a, st: st,
 		challenges: map[string]*challenge{}, contexts: map[string]*authContext{}, now: time.Now,
-		ipLimiter: ratelimit.New(30, time.Minute), deviceLimiter: ratelimit.New(30, time.Minute)}
+		ipLimiter: ratelimit.New(30, time.Minute), deviceLimiter: ratelimit.New(30, time.Minute), challengeIP: ratelimit.New(300, time.Minute)}
 	return s, nil
 }
 
@@ -200,6 +204,7 @@ func (s *Service) SetClock(f func() time.Time) {
 	s.audit.SetClock(f)
 	s.ipLimiter.SetClock(f)
 	s.deviceLimiter.SetClock(f)
+	s.challengeIP.SetClock(f)
 }
 
 // Config returns the configuration.

@@ -53,7 +53,9 @@ func NewSoftwareSigner(k *ecdsa.PrivateKey) (*SoftwareSigner, error) {
 func (s *SoftwareSigner) PublicKey() string { return s.pub }
 
 // Sign implements Signer.
-func (s *SoftwareSigner) Sign(canonical string) (string, error) { return devcrypto.Sign(s.Key, canonical) }
+func (s *SoftwareSigner) Sign(canonical string) (string, error) {
+	return devcrypto.Sign(s.Key, canonical)
+}
 
 // Protection implements Signer.
 func (s *SoftwareSigner) Protection() c.KeyProtection { return c.KeyProtectionSoftware }
@@ -79,7 +81,9 @@ type APIError struct {
 	Reasons []c.Reason
 }
 
-func (e *APIError) Error() string { return fmt.Sprintf("hcg-uem %d %s: %s", e.Status, e.Code, e.Message) }
+func (e *APIError) Error() string {
+	return fmt.Sprintf("hcg-uem %d %s: %s", e.Status, e.Code, e.Message)
+}
 
 // Do performs a JSON request. contextID is sent as HCG-UEM-Context.
 func (cl *Client) Do(ctx context.Context, method, path, contextID string, in, out any) error {

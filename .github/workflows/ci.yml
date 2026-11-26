@@ -1,0 +1,26 @@
+name: ci
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: ./scripts/test.sh
+  macos-client:
+    runs-on: macos-14
+    defaults:
+      run:
+        working-directory: clients/macos/HCGUEM
+    steps:
+      - uses: actions/checkout@v4
+      - name: Proof vector matches the Go source of truth
+        run: cmp ../../../testdata/vectors/proof-v1.json Tests/HCGUEMKitTests/Resources/proof-v1.json
+      - run: swift build
+      - run: swift test

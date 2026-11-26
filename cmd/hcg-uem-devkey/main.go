@@ -153,7 +153,7 @@ func withDevice(cmd string, args []string) error {
 	default:
 		now := time.Now().UTC()
 		st, err := cl.ReportPosture(ctx, d, c.PostureReport{Schema: c.PostureSchema, DeviceID: d.DeviceID, CollectedAt: now,
-			Collector: c.Collector{Product: "hcg-uem-devkey", Version: c.Version, Platform: runtime.GOOS},
+			Collector:    c.Collector{Product: "hcg-uem-devkey", Version: c.Version, Platform: runtime.GOOS},
 			Observations: []c.Observation{{Key: "os.name", Value: runtime.GOOS, Status: c.ObsInfo}, {Key: "keystore.hardware", Value: "software key (development)", Status: c.ObsWarning}}})
 		if err != nil {
 			return err

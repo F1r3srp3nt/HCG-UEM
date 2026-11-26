@@ -533,7 +533,7 @@ func (s *Service) mergePosture(deviceID string, obs []c.Observation, d c.Decisio
 				}
 			}
 		}
-		dev.Compliance, _ = st.Compliance.Evaluate(dev.Posture, dev.LastPostureAt, now)
+		dev.Compliance, _ = st.Compliance.Evaluate(dev.Posture, dev.LastPostureAt, now, dev.Platform)
 		status = dev.Compliance
 		if before != status {
 			s.bumpDeviceLocked(dev)

@@ -152,8 +152,8 @@ func (h *harness) reportPosture(d device, cl *Caller, obs []c.Observation) c.Com
 }
 
 func goodPosture(now time.Time) []c.Observation {
-	return []c.Observation{{Key: "disk.encryption", Status: c.ObsPass, ObservedAt: now}, {Key: "screenlock.enabled", Status: c.ObsPass, ObservedAt: now},
-		{Key: "jailbreak.indicators", Status: c.ObsPass, ObservedAt: now}, {Key: "os.patch_level", Status: c.ObsInfo, Value: "15.1", ObservedAt: now}}
+	return []c.Observation{{Key: "disk.encryption", Status: c.ObsPass, ObservedAt: now}, {Key: "system.integrity_protection", Status: c.ObsPass, ObservedAt: now},
+		{Key: "gatekeeper.enabled", Status: c.ObsPass, ObservedAt: now}, {Key: "os.version", Status: c.ObsInfo, Value: "15.1", ObservedAt: now}}
 }
 
 func code(t *testing.T, err error) string {

@@ -219,9 +219,12 @@ func (s *Service) EnrollmentChallenge(_ context.Context, caller *Caller, req c.E
 		Environment: s.cfg.Environment, IssuedAt: now.UTC(), ExpiresAt: now.Add(s.cfg.EnrollChallengeTTL).UTC()},
 		Subject: caller.subject(), TokenHash: devcrypto.SHA256Hex([]byte(caller.token())), Enroll: true, KeyFP: devcrypto.Fingerprint(der)}
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.gcLocked(now)
+	if len(s.challenges) >= MaxPendingChallenges {
+		return c.Challenge{}, errf(http.StatusServiceUnavailable, "busy", "too many outstanding challenges; try again shortly")
+	}
 	s.challenges[ch.ID] = ch
-	s.mu.Unlock()
 	return ch.Challenge, nil
 }
 

@@ -122,6 +122,10 @@ func (s *Service) DecideApproval(ctx context.Context, caller *Caller, approvalID
 		return c.Approval{}, err
 	}
 	out = *s.st.Approvals[approvalID]
+	if out.Status == c.ApprovalExpired {
+		s.record(audit.Record{Actor: caller.actor(), Action: "approval.expired", Target: approvalID, Outcome: "denied", Evidence: c.Evidence{ApprovalID: approvalID}})
+		return out, errf(http.StatusConflict, "approval_expired", "the approval expired before it was decided")
+	}
 	s.record(audit.Record{Actor: caller.actor(), Action: "approval." + decision, Target: approvalID,
 		Evidence: c.Evidence{DecisionID: d.ID, ApprovalID: approvalID, ContextID: d.ContextID},
 		Details:  map[string]string{"kind": string(out.Kind), "status": string(out.Status), "deviceId": out.DeviceID}})

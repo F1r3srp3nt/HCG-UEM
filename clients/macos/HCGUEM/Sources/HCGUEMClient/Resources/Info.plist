@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key>
+	<string>com.hakmicapitalgroup.hcguem.client</string>
+	<key>CFBundleName</key>
+	<string>HCG UEM</string>
+	<key>CFBundleDisplayName</key>
+	<string>HCG UEM</string>
+	<key>CFBundleExecutable</key>
+	<string>HCGUEMClient</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.utilities</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<!-- HCG Connect: deliberately EMPTY. No HCG UEM client has been issued by
+	     the founder; HCG UEM must never reuse another HCG app's client ID. -->
+	<key>HCGConnectClientID</key>
+	<string></string>
+	<key>HCGConnectRedirectURI</key>
+	<string></string>
+</dict>
+</plist>

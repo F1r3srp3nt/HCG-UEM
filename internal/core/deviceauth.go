@@ -38,6 +38,9 @@ func (s *Service) IssueChallenge(_ context.Context, caller *Caller, req c.Challe
 	if !s.deviceLimiter.Allow("challenge|" + req.DeviceID) {
 		return ChallengeView{}, errf(http.StatusTooManyRequests, "rate_limited", "too many challenges for this device")
 	}
+	if caller != nil && caller.IP != "" && !s.challengeIP.Allow(caller.IP) {
+		return ChallengeView{}, errf(http.StatusTooManyRequests, "rate_limited", "too many challenges from this address")
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	rule, ok := s.st.Policies.Get(req.Operation)
@@ -53,6 +56,9 @@ func (s *Service) IssueChallenge(_ context.Context, caller *Caller, req c.Challe
 	// A challenge is issued even for an unknown device ID so that the API
 	// does not reveal registry membership; verification simply fails.
 	s.gcLocked(now)
+	if len(s.challenges) >= MaxPendingChallenges {
+		return ChallengeView{}, errf(http.StatusServiceUnavailable, "busy", "too many outstanding challenges; try again shortly")
+	}
 	ch := &challenge{Challenge: c.Challenge{ID: ids.New(ids.ChallengePrefix), Nonce: nonce(), DeviceID: req.DeviceID, Audience: req.Audience,
 		Operation: req.Operation, Environment: req.Environment, IssuedAt: now.UTC(), ExpiresAt: now.Add(s.cfg.ChallengeTTL).UTC()},
 		Subject: caller.subject(), TokenHash: devcrypto.SHA256Hex([]byte(caller.token()))}

@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	c "github.com/f1r3srp3nt/hcg-uem/contracts/v1"
 	"github.com/f1r3srp3nt/hcg-uem/console"
+	c "github.com/f1r3srp3nt/hcg-uem/contracts/v1"
 	"github.com/f1r3srp3nt/hcg-uem/internal/api"
 	"github.com/f1r3srp3nt/hcg-uem/internal/audit"
 	"github.com/f1r3srp3nt/hcg-uem/internal/connect"
