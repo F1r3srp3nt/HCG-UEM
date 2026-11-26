@@ -87,7 +87,7 @@ func DefaultCatalog() Catalog {
 			Assignable:  true, RequiresApproval: true, MinApprovals: 1,
 			MinKeyAssurance:     c.AssuranceHardwareClaimed,
 			AllowedCategories:   []c.DeviceCategory{c.CategoryComputer, c.CategoryMobile, c.CategoryTablet, c.CategoryServer},
-			AllowedEnvironments: []c.Environment{c.EnvProduction, c.EnvStaging},
+			AllowedEnvironments: []c.Environment{c.EnvProduction, c.EnvStaging, c.EnvDevelopment},
 			MaxPostureAge:       Duration(72 * time.Hour), RequiredCompliance: true},
 		{Key: "development", Tier: 3, Name: "Development Device",
 			Description: "Engineering, testing, debugging, experimental and research environments.",

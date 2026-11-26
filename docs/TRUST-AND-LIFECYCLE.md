@@ -20,7 +20,7 @@ A proposal is refused if:
 | Tier | Key | Approval | Min key assurance | Categories / environment | VM / jailbroken / experimental | Posture freshness | Compliance |
 |---|---|---|---|---|---|---|---|
 | 5 | `sovereign` | 1 independent | `hardware_admin_confirmed` | computer, mobile, tablet / production | no / no / no | 24 h | required |
-| 4 | `administrative` | 1 independent | `hardware_claimed` | computer, mobile, tablet, server / production, staging | no / no / no | 72 h | required |
+| 4 | `administrative` | 1 independent | `hardware_claimed` | computer, mobile, tablet, server / any (the deployment's environment) | no / no / no | 72 h | required |
 | 3 | `development` | 1 independent | `software` | any | yes / yes / yes | — | — |
 | 2 | `managed` | 1 independent | `software` | any | yes / no / no | 7 days | — |
 | 1 | `personal` | none | `software` | any | yes / no / no | — | — |
@@ -47,7 +47,18 @@ A proposal is refused if:
   - Without a code: the person may request one, but classifications that need approval wait for an independent approver.
 - **Administrative and Sovereign always require approval.** The approver must not be:
   - the requester (`self_approval`; the same rule as `erp_decide_request`), or
-  - the device's owner (`owner_approval`).
+  - a **current or past** owner of the device (`owner_approval`).
+
+  Ownership cannot change while an approval for the device is pending. Previous owners are remembered, so
+  un-assigning a device never lets its owner approve or confirm it.
+- **Administrative mutations need an Administrative or Sovereign device.** Those are the approval-gated classifications
+  in `policy.AdminDeviceClassifications`. A stolen HCG Connect token alone can self-enroll only a `personal` device,
+  and that is never enough. The very first administrative device is approved by a one-time **host bootstrap ceremony**
+  (`hcg-uem -bootstrap-approve`). The ceremony:
+  - runs only with the service stopped (the data directory is locked);
+  - applies only to an `administrative` enrollment, never `sovereign`;
+  - is refused once any administrative device exists;
+  - is recorded in the Audit Vault with the operator's name.
 
   There is no founder bypass. See `docs/FOUNDER-DECISIONS.md` (decision F6) for what this means for a one-person
   organisation.
@@ -81,6 +92,7 @@ States: `unregistered → enrollment_requested → pending_verification → pend
 | active | credential_rotation_required | human or system | Credential expiry triggers it automatically |
 | suspended | active | human | Decision evidence |
 | quarantined | active | human | Decision evidence **and an independent approval** |
+| quarantined → suspended → active | — | — | Entering quarantine sets `quarantineHold`. **Any** later return to active needs the reactivation approval. The approval is bound to that quarantine episode; an approval from an earlier episode is refused as `approval_stale`. |
 | any operational state | retired, revoked | human | Decision evidence **and explicit confirmation** (the device ID is typed back) |
 | revoked / retired / suspended / quarantined / rotation_required | pending_verification | system | **Approved recovery**: every old credential becomes `revoked` forever |
 | credential_rotation_required | active | system | Successful rotation |

@@ -444,7 +444,10 @@ func (s *Service) Enroll(ctx context.Context, caller *Caller, req c.EnrollmentRe
 				}
 			}
 		}
-		approvalNeeded = cl.RequiresApproval && recoverDevice == nil
+		// A recovery returns the device to its classification only if the new
+		// key meets that classification's requirements on its own; otherwise
+		// it waits for an approval (e.g. after an in-person hardware confirmation).
+		approvalNeeded = cl.RequiresApproval && (recoverDevice == nil || len(staticUnmet(st.Catalog, class, facts)) > 0)
 		if approvalNeeded {
 			if dev.State, dev.History, err = lifecycle.Apply(dev.State, dev.History, lifecycle.Request{To: c.StatePendingApproval, Actor: sys,
 				Reason: cl.Name + " requires independent approval", At: now}); err != nil {
@@ -478,9 +481,13 @@ func (s *Service) Enroll(ctx context.Context, caller *Caller, req c.EnrollmentRe
 // completeEnrollmentLocked activates the pending credential and moves the
 // device to enrolled with its classification.
 func (s *Service) completeEnrollmentLocked(dev *c.Device, credID, class string, ev c.Evidence, now time.Time) error {
-	_, i := findCredential(dev, credID)
+	cr, i := findCredential(dev, credID)
 	if i < 0 {
 		return errf(http.StatusConflict, "credential_missing", "the enrollment credential is missing")
+	}
+	if cr.Status != c.CredentialPending {
+		// A revoked or retired credential must never be (re)activated.
+		return errf(http.StatusConflict, "credential_not_pending", "the enrollment credential is %s and cannot be activated", cr.Status)
 	}
 	var err error
 	sys := c.Actor{Kind: c.ActorSystem, ID: Audience}

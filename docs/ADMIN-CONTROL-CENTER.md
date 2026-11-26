@@ -51,7 +51,9 @@ the HCG UEM API with the operator's own HCG Connect token, and it grants nothing
 
 - **Reads** need a central permission and an online check.
 - **Mutations that can expand or restore access** need a central permission, an online check, and a device proof from
-  the administrator's own enrolled device. The proof yields a single-use, 2-minute context for exactly that operation.
+  the administrator's own **Administrative or Sovereign** device. Both classifications require independent approval.
+  The proof yields a single-use, 2-minute context for exactly that operation. The first administrative device is
+  approved by the one-time host bootstrap ceremony (decision F13).
 - **Lock-down actions** need a central permission only, so that an incident can be contained even if the
   administrator's device is unavailable. These are emergency activation and session revocation. They can only remove
   access.

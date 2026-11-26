@@ -32,7 +32,15 @@ The inputs to each decision are:
    device proof.
 4. **Exact classifications.** There is no "tier ≥ N" logic.
 5. **Own device.** `requireOwnDevice` means the device's `owner` must equal the person's HCG Connect subject.
-6. **Organisation boundary.** The device's organisation must match the organisation the central check ran for.
+6. **Organisation boundary.**
+   - Administrative operations are authorized centrally **only** in the configured `adminOrganization`. A
+     caller-supplied `HCG-UEM-Organization` header never moves administrative authority to another organisation.
+     Tenant-scoped administration is a roadmap item.
+   - Other operations are authorized in the device's organisation. A device from a different organisation than the
+     caller's is refused (`organization_mismatch`).
+7. **Emergency restrictions** deny everything they match, except inspecting and lifting restrictions
+   (`policy.RestrictionExempt`). A restriction can therefore never lock administrators out of undoing it. Lifting still
+   needs central permission and an administrative device proof.
 
 ### Founder scenario
 

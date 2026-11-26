@@ -44,6 +44,7 @@ func newHarness(t *testing.T, env c.Environment) *harness {
 	h := &harness{t: t, auth: &connect.DevAuthority{}, now: time.Date(2026, 11, 26, 12, 0, 0, 0, time.UTC), ctx: context.Background(),
 		store: &registry.MemStore{}, log: audit.NewMemory()}
 	cfg := DefaultConfig(env)
+	cfg.AdminOrganization = org
 	for _, op := range policy.AdminOperations {
 		cfg.Features[op] = connect.Feature{ProductID: "hcg.uem", FeatureKey: "proposed." + op}
 	}
@@ -116,6 +117,33 @@ func (h *harness) selfEnroll(subject, name string) device {
 	return d
 }
 
+// adminDevice enrolls an Administrative Device for subject: the first one
+// through the host bootstrap ceremony, later ones approved by approver.
+func (h *harness) adminDevice(subject, name, approver string, approverDev *device) device {
+	h.t.Helper()
+	d, res, err := h.enroll(caller(subject), c.EnrollmentRequest{Method: c.EnrollNativeClient, ClaimedProtection: c.KeyProtectionHardware,
+		RequestedClass: "administrative", Profile: profile(name, c.CategoryComputer)})
+	if err != nil || res.State != c.StatePendingApproval {
+		h.t.Fatalf("admin enroll: %+v %v", res, err)
+	}
+	if approverDev == nil {
+		if _, err := h.svc.BootstrapApprove(res.ApprovalID, "test operator", "first administrator"); err != nil {
+			h.t.Fatalf("bootstrap: %v", err)
+		}
+	} else if _, err := h.svc.DecideApproval(h.ctx, caller(approver), res.ApprovalID, "approve", "", h.adminCtx(approver, *approverDev, policy.OpAdminApprovals)); err != nil {
+		h.t.Fatalf("approve admin device: %v", err)
+	}
+	h.reportPosture(d, caller(subject), goodPosture(h.now))
+	return d
+}
+
+// admins returns Administrative Devices for admin A (bootstrapped) and admin B (approved by A).
+func (h *harness) admins() (device, device) {
+	a := h.adminDevice(adminA, "Admin A workstation", "", nil)
+	b := h.adminDevice(adminB, "Admin B workstation", adminA, &a)
+	return a, b
+}
+
 func (h *harness) proof(cl *Caller, d device, op string, body string) c.ProofSubmission {
 	ch, err := h.svc.IssueChallenge(h.ctx, cl, c.ChallengeRequest{DeviceID: d.id, Operation: op})
 	if err != nil {
@@ -170,8 +198,7 @@ func code(t *testing.T, err error) string {
 
 func TestEndToEndFounderSovereignScenario(t *testing.T) {
 	h := newHarness(t, c.EnvProduction)
-	devA := h.selfEnroll(adminA, "Admin A laptop")
-	devB := h.selfEnroll(adminB, "Admin B laptop")
+	devA, devB := h.admins()
 
 	// Admin A issues a Sovereign enrollment code for the founder.
 	ctxA := h.adminCtx(adminA, devA, policy.OpAdminEnrollment)
@@ -293,7 +320,7 @@ func (h *harness) addRule(t *testing.T, proposer string, pdev device, approver s
 
 func TestRevocationIsImmediateForOnlineChecks(t *testing.T) {
 	h := newHarness(t, c.EnvProduction)
-	devA := h.selfEnroll(adminA, "Admin A laptop")
+	devA, devB := h.admins()
 	emp := h.selfEnroll(employee, "Employee laptop")
 	ec := caller(employee)
 	d := h.svc.VerifyProof(h.ctx, ec, h.proof(ec, emp, policy.OpAuthenticate, ""))
@@ -319,7 +346,6 @@ func TestRevocationIsImmediateForOnlineChecks(t *testing.T) {
 		t.Fatal("revoked device authenticated")
 	}
 	// Revocation without confirmation is refused.
-	devB := h.selfEnroll(adminB, "B")
 	if _, err := h.svc.TransitionDevice(h.ctx, caller(adminA), devB.id, TransitionRequest{To: c.StateRevoked, Reason: "x y z"},
 		h.adminCtx(adminA, devA, policy.OpAdminLifecycle)); code(t, err) != "invalid_transition" {
 		t.Fatalf("unconfirmed revoke: %v", err)
@@ -364,7 +390,7 @@ func TestReplayAndBindingProtection(t *testing.T) {
 
 func TestCrossSessionConfirmation(t *testing.T) {
 	h := newHarness(t, c.EnvDevelopment)
-	devA := h.selfEnroll(adminA, "A")
+	devA, _ := h.admins()
 	console := caller(adminA)
 	console.Identity.Token = "console-session"
 	native := caller(adminA) // the native client's own session
@@ -397,7 +423,7 @@ func TestCrossSessionConfirmation(t *testing.T) {
 
 func TestEnrollmentCodeSafeguards(t *testing.T) {
 	h := newHarness(t, c.EnvProduction)
-	devA := h.selfEnroll(adminA, "A")
+	devA, _ := h.admins()
 	mk := func(req c.EnrollmentCodeRequest) c.EnrollmentCode {
 		cd, err := h.svc.CreateEnrollmentCode(h.ctx, caller(adminA), req, h.adminCtx(adminA, devA, policy.OpAdminEnrollment))
 		if err != nil {
@@ -468,7 +494,7 @@ func TestEnrollmentCodeSafeguards(t *testing.T) {
 
 func TestVMAndJailbrokenNeverAdministrative(t *testing.T) {
 	h := newHarness(t, c.EnvProduction)
-	devA := h.selfEnroll(adminA, "A")
+	devA, _ := h.admins()
 	for _, p := range []c.DeviceDescriptor{
 		{DisplayName: "VM", Category: c.CategoryVirtualMachine, Platform: "virtual_machine"},
 		{DisplayName: "JB phone", Category: c.CategoryMobile, Platform: "ios_jailbroken"},
@@ -487,8 +513,7 @@ func TestVMAndJailbrokenNeverAdministrative(t *testing.T) {
 
 func TestRotationAndRecovery(t *testing.T) {
 	h := newHarness(t, c.EnvDevelopment)
-	devA := h.selfEnroll(adminA, "A")
-	devB := h.selfEnroll(adminB, "B")
+	devA, devB := h.admins()
 	dev := h.selfEnroll(employee, "E")
 	ec := caller(employee)
 	// Rotate.
@@ -559,7 +584,7 @@ func TestRotationAndRecovery(t *testing.T) {
 
 func TestFailClosedAndEmergency(t *testing.T) {
 	h := newHarness(t, c.EnvProduction)
-	devA := h.selfEnroll(adminA, "A")
+	devA, _ := h.admins()
 	// Central authority outage/denial: admin operations denied.
 	h.auth.Revoke(adminA)
 	if _, err := h.svc.ListDevices(h.ctx, caller(adminA)); err == nil {
@@ -576,7 +601,6 @@ func TestFailClosedAndEmergency(t *testing.T) {
 	}
 	// Emergency: restrict everything for the product; the employee loses access immediately.
 	h3 := newHarness(t, c.EnvProduction)
-	h3.selfEnroll(adminA, "A")
 	emp := h3.selfEnroll(employee, "E")
 	ec := caller(employee)
 	d := h3.svc.VerifyProof(h3.ctx, ec, h3.proof(ec, emp, policy.OpAuthenticate, ""))

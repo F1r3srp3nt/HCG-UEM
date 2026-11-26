@@ -147,7 +147,10 @@ Cross-language test vectors are in `testdata/vectors/proof-v1.json`. They are ve
 1. The person authenticates through HCG Connect: PKCE, the product's own client.
 2. The product requests a challenge: `POST /v1/device-auth/challenges {deviceId, operation, audience}`.
 3. HCG UEM issues a 60-second, single-use challenge bound to the device, operation, audience, environment and session.
-   It is issued even for unknown device IDs, so registry membership is not revealed.
+   - It is issued even for unknown device IDs, so registry membership is not revealed.
+   - Operations that need a person require an HCG Connect session.
+   - Rate limits are keyed by device **and** requester, plus a per-IP limit and a global cap, so nobody can lock a
+     device out by flooding its public ID.
 4. The device signs the canonical string with its registered key.
 5. HCG UEM consumes the challenge (single use even on failure) and verifies the signature against the stored public key.
 6. It checks lifecycle and credential status.

@@ -35,7 +35,13 @@ func (s *Service) IssueChallenge(_ context.Context, caller *Caller, req c.Challe
 	if !ids.ValidDeviceID(req.DeviceID) {
 		return ChallengeView{}, errf(http.StatusBadRequest, "invalid_device_id", "deviceId is not an HCG Device ID")
 	}
-	if !s.deviceLimiter.Allow("challenge|" + req.DeviceID) {
+	// Per-device limits are keyed by the requester too, so nobody can lock a
+	// device out by flooding challenges for its (public) ID.
+	who := caller.subject()
+	if who == "" && caller != nil {
+		who = "ip:" + caller.IP
+	}
+	if !s.deviceLimiter.Allow("challenge|" + req.DeviceID + "|" + who) {
 		return ChallengeView{}, errf(http.StatusTooManyRequests, "rate_limited", "too many challenges for this device")
 	}
 	if caller != nil && caller.IP != "" && !s.challengeIP.Allow(caller.IP) {
@@ -49,6 +55,9 @@ func (s *Service) IssueChallenge(_ context.Context, caller *Caller, req c.Challe
 	}
 	if req.Audience == "" {
 		req.Audience = Audience
+	}
+	if rule.RequireHuman && caller.subject() == "" {
+		return ChallengeView{}, errf(http.StatusUnauthorized, "token_missing", "%s requires an HCG Connect session", req.Operation)
 	}
 	if req.Audience != Audience && req.Audience != rule.Product {
 		return ChallengeView{}, errf(http.StatusBadRequest, "invalid_audience", "the audience must be %s or the operation's product", Audience)

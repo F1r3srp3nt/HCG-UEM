@@ -46,7 +46,12 @@ type JWKSVerifier struct {
 	mu      sync.Mutex
 	keys    map[string]*ecdsa.PublicKey
 	fetched time.Time
+	tried   time.Time // last refresh attempt (bounds refetches for unknown key IDs)
 }
+
+// JWKSMinRefetch bounds how often an unknown key ID can trigger a refetch,
+// so forged tokens with random "kid" values cannot amplify traffic.
+const JWKSMinRefetch = 30 * time.Second
 
 // NewJWKSVerifier returns a verifier.
 func NewJWKSVerifier(issuer, jwksURL string, clients []TrustedClient) *JWKSVerifier {
@@ -64,6 +69,7 @@ func b64(s string) ([]byte, error) {
 }
 
 func (v *JWKSVerifier) refresh(ctx context.Context) error {
+	v.tried = v.now()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, v.JWKSURL, nil)
 	if err != nil {
 		return err
@@ -115,9 +121,11 @@ func (v *JWKSVerifier) key(ctx context.Context, kid string) (*ecdsa.PublicKey, e
 	if k, ok := v.keys[kid]; ok {
 		return k, nil
 	}
-	if err := v.refresh(ctx); err == nil { // one re-fetch for key rotation
-		if k, ok := v.keys[kid]; ok {
-			return k, nil
+	if v.now().Sub(v.tried) >= JWKSMinRefetch { // one re-fetch for key rotation, rate-limited
+		if err := v.refresh(ctx); err == nil {
+			if k, ok := v.keys[kid]; ok {
+				return k, nil
+			}
 		}
 	}
 	return nil, tokenErr("token_invalid", "the token was signed with an unknown key")

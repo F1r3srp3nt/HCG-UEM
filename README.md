@@ -38,11 +38,24 @@ HCG UEM consumes all three, and fails closed whenever it cannot reach them.
 go build -o bin/ ./cmd/...
 ./bin/hcg-uem -config config/development.example.json   # http://127.0.0.1:7700/console/
 
-# Enroll two development devices and prove one (software keys; development only)
-./bin/hcg-uem-devkey enroll -token dev-admin-a -name "Admin A workstation" -out a.dev.json
-./bin/hcg-uem-devkey enroll -token dev-employee -name "Employee laptop" -out e.dev.json
-./bin/hcg-uem-devkey prove  -device e.dev.json -token dev-employee -op uem.device.authenticate
+# 1. The first administrator requests an Administrative Device (approval-gated).
+#    -dev-claim-hardware is a DEVELOPMENT-ONLY stand-in for a Secure Enclave key.
+./bin/hcg-uem-devkey enroll -token dev-admin-a -name "Admin A workstation" -class administrative -dev-claim-hardware -out a.dev.json
+
+# 2. One-time host bootstrap ceremony: stop the service, approve the FIRST administrative device, restart.
+./bin/hcg-uem -config config/development.example.json -bootstrap-approve list
+./bin/hcg-uem -config config/development.example.json -bootstrap-approve <apr_…> -operator "Your Name" -reason "first administrator"
+./bin/hcg-uem -config config/development.example.json &
+
+# 3. Administrative devices need fresh compliant posture; then any enrolled device can prove itself.
+./bin/hcg-uem-devkey posture -device a.dev.json -token dev-admin-a -dev-baseline
+./bin/hcg-uem-devkey enroll  -token dev-employee -name "Employee laptop" -out e.dev.json
+./bin/hcg-uem-devkey prove   -device e.dev.json -token dev-employee -op uem.device.authenticate
 ```
+
+Every later administrative device, including admin B's, is approved through the API by an existing administrator.
+The bootstrap is refused as soon as any administrative device exists, refused for Sovereign devices, and refused
+while the service holds the data directory.
 
 In the console, paste the development token `dev-admin-a`. Some actions require a device proof. For those, the console
 shows a challenge ID; confirm it with:
@@ -103,7 +116,9 @@ docs/                   architecture, security and governance documentation
 - A device cannot classify itself or grant itself permissions.
 - A classification is eligibility, never a grant. There is no "higher tier implies lower tier".
 - Human and device checks are intersected. There is explicit deny precedence, and no founder or owner bypass.
-- Trust expansion needs an independent approver, who can be neither the requester nor the device owner.
+- Trust expansion needs an independent approver, who can be neither the requester nor a current or past device owner.
+- Administrative mutations need a device whose own classification was independently approved (Administrative or
+  Sovereign), so a stolen HCG Connect token alone is never enough.
 - Revoked credentials never become valid again. Recovery enrolls a new key after approval.
 - Privileged decisions are re-evaluated live. HCG UEM issues no long-lived tokens, and fails closed.
 - Self-reported posture is never treated as verified evidence.

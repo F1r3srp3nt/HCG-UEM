@@ -29,6 +29,16 @@
 | Dev tokens in production | The config loader refuses development identity mode outside development | `TestUnsafeCombinationsRejected` |
 | Spoofed posture | Server-assigned provenance; strict allow-list; body-hash-bound proofs | `internal/posture` tests |
 | Audit tampering | Hash chain; verified at startup and on demand | `TestChainDetectsTampering` |
+| Revoked pending credential reactivated by a later approval | Only `pending` credentials can complete enrollment. Revoking a pending credential revokes the enrollment. | `TestRegressionRevokedPendingCredentialNeverActivates` |
+| Quarantine released via suspended → active | `quarantineHold` plus an episode-bound reactivation approval | `TestRegressionQuarantineReleaseAlwaysNeedsApproval`, `TestRegressionStaleReactivationApproval` |
+| Owner un-assigns a device to approve it | Ownership frozen during pending approvals; past owners count as owners | `TestRegressionOwnerCannotApproveAfterUnassigning`, `TestRegressionPastOwnerCannotApprove` |
+| Admin of another organisation | Admin operations pinned to `adminOrganization` | `TestRegressionAdminOperationsPinnedToAdminOrganization` |
+| Stolen token self-enrolls an "admin device" | Admin mutations require approval-gated classifications | `TestRegressionTokenAloneCannotMakeAdminDevice` |
+| Restriction that blocks its own lift | Inspect and lift operations are exempt | `TestRegressionRestrictionCanAlwaysBeLifted` |
+| Challenge flood locks out a device | Limits keyed by device and requester; sessions required for human operations | `TestRegressionChallengeFloodCannotLockOutOwner` |
+| Random `kid` values amplify JWKS fetches | Unknown-key refetch at most once per 30 s | — |
+| Recovery restores a class without its key assurance | Recovery waits for approval when the new key does not meet the class | — |
+| Bootstrap misuse | One-time, administrative-only, host-only, data-directory lock, audited | `TestBootstrapIsOneTimeAndAdministrativeOnly` |
 | Malformed or oversized input, unknown fields | `DisallowUnknownFields`, 512 KiB limit, strict ID and key regexes | `TestAPIHardening` |
 | Console XSS | DOM building with `textContent` only; strict CSP (`script-src 'self'`); no inline code | — |
 
@@ -49,6 +59,12 @@
 - The audit tail can be truncated by someone with host access. Ship the file off-host (see `AUDIT-AND-RECOVERY.md`).
 - Rate limiting is in-memory and per instance.
 - The macOS client has not yet been compiled in CI on macOS (see `clients/macos/HCGUEM/README.md`).
+
+## Independent review
+
+An independent review of 0.1.0-dev reported ten findings: five high, three medium and two low. Eight were reproduced
+with failing tests. All ten are fixed, and the reproductions are kept as regression tests in
+`internal/core/regression_test.go`.
 
 ## Reporting
 

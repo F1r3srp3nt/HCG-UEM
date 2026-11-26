@@ -30,14 +30,59 @@ import (
 func main() {
 	path := flag.String("config", "config/development.example.json", "configuration file (hcg.uem.config/1)")
 	version := flag.Bool("version", false, "print the version and exit")
+	bootstrap := flag.String("bootstrap-approve", "", "HOST CEREMONY (service stopped): approve the enrollment of the FIRST Administrative Device (approval ID, or \"list\")")
+	operator := flag.String("operator", "", "bootstrap: name of the person performing the ceremony")
+	reason := flag.String("reason", "", "bootstrap: reason recorded in the Audit Vault")
 	flag.Parse()
 	if *version {
 		fmt.Println("hcg-uem", c.Version)
 		return
 	}
+	if *bootstrap != "" {
+		if err := runBootstrap(*path, *bootstrap, *operator, *reason); err != nil {
+			log.Fatalf("hcg-uem bootstrap: %v", err)
+		}
+		return
+	}
 	if err := run(*path); err != nil {
 		log.Fatalf("hcg-uem: %v", err)
 	}
+}
+
+// runBootstrap opens the registry directly (the service must not be running)
+// and applies the one-time first-administrator approval.
+func runBootstrap(path, approvalID, operator, reason string) error {
+	cfg, err := config.Load(path)
+	if err != nil {
+		return err
+	}
+	lock, err := lockDataDir(cfg.DataDir)
+	if err != nil {
+		return err
+	}
+	defer lock.Close()
+	alog, err := audit.OpenFile(filepath.Join(cfg.DataDir, "audit.jsonl"))
+	if err != nil {
+		return err
+	}
+	defer alog.Close()
+	svc, err := core.New(core.DefaultConfig(cfg.Environment), registry.FileStore{Path: filepath.Join(cfg.DataDir, "registry.json")}, alog,
+		&connect.DevVerifier{}, &connect.DevAuthority{})
+	if err != nil {
+		return err
+	}
+	if approvalID == "list" {
+		for _, a := range svc.PendingApprovalsLocal() {
+			fmt.Printf("%s  %-22s %s  (device %s, requested by %s)\n", a.ID, a.Kind, a.Summary, a.DeviceID, a.RequestedBy.ID)
+		}
+		return nil
+	}
+	a, err := svc.BootstrapApprove(approvalID, operator, reason)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("bootstrap approved %s for device %s (%s)\n", a.ID, a.DeviceID, a.Status)
+	return nil
 }
 
 func run(path string) error {
@@ -48,6 +93,11 @@ func run(path string) error {
 	if err := os.MkdirAll(cfg.DataDir, 0o700); err != nil {
 		return err
 	}
+	lock, err := lockDataDir(cfg.DataDir)
+	if err != nil {
+		return err
+	}
+	defer lock.Close()
 	var verifier connect.Verifier
 	var authority connect.Authority
 	switch cfg.HCGConnect.Mode {

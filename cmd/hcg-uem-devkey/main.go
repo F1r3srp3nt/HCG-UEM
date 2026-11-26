@@ -75,6 +75,8 @@ func enroll(args []string) error {
 	category := fs.String("category", "computer", "device category")
 	platform := fs.String("platform", runtime.GOOS, "platform key (see /v1/capabilities/platforms)")
 	out := fs.String("out", "device.dev.json", "device file to write (contains a private key)")
+	class := fs.String("class", "", "requested classification (e.g. administrative; approval-gated classes wait for approval)")
+	claimHW := fs.Bool("dev-claim-hardware", false, "DEVELOPMENT ONLY: falsely claim hardware key protection so approval-gated classes can be exercised")
 	_ = fs.Parse(args)
 	cl := uem.New(*server, *token)
 	var h struct {
@@ -83,14 +85,19 @@ func enroll(args []string) error {
 	if err := cl.Do(context.Background(), "GET", "/v1/health", "", nil, &h); err != nil {
 		return err
 	}
-	if h.Environment == c.EnvProduction {
-		return errors.New("refusing: this development tool stores a software key in a file and must not be used in production")
+	if h.Environment != c.EnvDevelopment {
+		return errors.New("refusing: this development tool stores a software key in a file and only works against a development deployment")
 	}
 	k, err := devcrypto.GenerateSoftwareKey()
 	if err != nil {
 		return err
 	}
-	s, _ := uem.NewSoftwareSigner(k)
+	sw, _ := uem.NewSoftwareSigner(k)
+	var s uem.Signer = sw
+	if *claimHW {
+		fmt.Fprintln(os.Stderr, "WARNING: claiming hardware protection for a SOFTWARE key (development only)")
+		s = devHardwareClaim{sw}
+	}
 	method := c.EnrollNativeClient
 	if *code != "" {
 		method = c.EnrollOneTimeCode
@@ -99,7 +106,7 @@ func enroll(args []string) error {
 	if plat == "darwin" {
 		plat = "macos"
 	}
-	res, err := cl.Enroll(context.Background(), s, uem.EnrollOptions{Environment: h.Environment, Code: *code, Method: method,
+	res, err := cl.Enroll(context.Background(), s, uem.EnrollOptions{Environment: h.Environment, Code: *code, Method: method, RequestedClass: *class,
 		Profile: c.DeviceDescriptor{DisplayName: *name, Category: c.DeviceCategory(*category), Platform: plat, Architecture: runtime.GOARCH}})
 	if err != nil {
 		return err
@@ -119,6 +126,7 @@ func withDevice(cmd string, args []string) error {
 	token := fs.String("token", "", "HCG Connect access token")
 	op := fs.String("op", "uem.device.authenticate", "operation (prove)")
 	challenge := fs.String("challenge", "", "challenge ID to confirm (confirm)")
+	baseline := fs.Bool("dev-baseline", false, "posture: self-report the default compliance baseline as passing (development only)")
 	_ = fs.Parse(args)
 	b, err := os.ReadFile(*path)
 	if err != nil {
@@ -154,12 +162,28 @@ func withDevice(cmd string, args []string) error {
 		now := time.Now().UTC()
 		st, err := cl.ReportPosture(ctx, d, c.PostureReport{Schema: c.PostureSchema, DeviceID: d.DeviceID, CollectedAt: now,
 			Collector:    c.Collector{Product: "hcg-uem-devkey", Version: c.Version, Platform: runtime.GOOS},
-			Observations: []c.Observation{{Key: "os.name", Value: runtime.GOOS, Status: c.ObsInfo}, {Key: "keystore.hardware", Value: "software key (development)", Status: c.ObsWarning}}})
+			Observations: devObservations(*baseline)})
 		if err != nil {
 			return err
 		}
 		return printJSON(map[string]any{"compliance": st})
 	}
+}
+
+// devHardwareClaim misreports a software key as hardware-backed. It exists
+// only so approval-gated classifications can be exercised in development.
+type devHardwareClaim struct{ *uem.SoftwareSigner }
+
+func (devHardwareClaim) Protection() c.KeyProtection { return c.KeyProtectionHardware }
+
+func devObservations(baseline bool) []c.Observation {
+	obs := []c.Observation{{Key: "os.name", Value: runtime.GOOS, Status: c.ObsInfo}, {Key: "keystore.hardware", Value: "software key (development)", Status: c.ObsWarning}}
+	if baseline {
+		for _, k := range []string{"disk.encryption", "system.integrity_protection", "gatekeeper.enabled", "passcode.set", "jailbreak.indicators"} {
+			obs = append(obs, c.Observation{Key: k, Value: "development baseline (self-reported)", Status: c.ObsPass})
+		}
+	}
+	return obs
 }
 
 func printJSON(v any) error {

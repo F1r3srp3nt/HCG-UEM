@@ -159,12 +159,17 @@ func (s *Service) TransitionDevice(ctx context.Context, caller *Caller, deviceID
 		if dev == nil {
 			return errf(http.StatusNotFound, "not_found", "unknown device")
 		}
-		if dev.State == c.StateQuarantined && req.To == c.StateActive {
+		if req.To == c.StateActive && (dev.State == c.StateQuarantined || dev.QuarantineHold) {
+			// Any return to active after a quarantine needs an independent approval,
+			// whichever intermediate states the device passed through.
 			if len(req.Reason) < 3 {
 				return errf(http.StatusBadRequest, "reason_required", "a reason is required")
 			}
+			if _, ok := lifecycle.Find(dev.State, c.StateActive); !ok {
+				return errf(http.StatusConflict, "invalid_transition", "a %s device cannot be reactivated", dev.State)
+			}
 			a := s.newApprovalLocked(st, c.ApprovalReactivation, deviceID, "Release "+dev.DisplayName+" from quarantine",
-				map[string]string{"reason": clip(req.Reason), "decisionId": d.ID}, caller.actor(), 1, now)
+				map[string]string{"reason": clip(req.Reason), "decisionId": d.ID, "quarantineEpisode": itoa(quarantineEpisode(dev))}, caller.actor(), 1, now)
 			approvalID = a.ID
 			out = *dev
 			return nil
@@ -175,6 +180,9 @@ func (s *Service) TransitionDevice(ctx context.Context, caller *Caller, deviceID
 			Evidence: c.Evidence{DecisionID: d.ID, ContextID: d.ContextID, PolicyRevision: d.PolicyRevision}})
 		if err != nil {
 			return errf(http.StatusConflict, "invalid_transition", "%v", err)
+		}
+		if req.To == c.StateQuarantined {
+			dev.QuarantineHold = true
 		}
 		if req.To == c.StateRevoked || req.To == c.StateRetired {
 			t := now.UTC()
@@ -236,11 +244,19 @@ func (s *Service) AssignDevice(ctx context.Context, caller *Caller, deviceID str
 		if dev == nil {
 			return errf(http.StatusNotFound, "not_found", "unknown device")
 		}
-		if req.Owner != nil {
+		if req.Owner != nil && *req.Owner != dev.Owner {
 			if *req.Owner != "" && !subjectRe.MatchString(*req.Owner) {
 				return errf(http.StatusBadRequest, "invalid_owner", "owner must be an HCG Connect subject UUID")
 			}
+			for _, a := range st.Approvals {
+				if a.DeviceID == deviceID && a.Status == c.ApprovalPending {
+					return errf(http.StatusConflict, "approval_pending", "ownership cannot change while an approval for this device is pending")
+				}
+			}
 			changes["owner"] = dev.Owner + " → " + *req.Owner
+			if dev.Owner != "" && !contains(dev.PreviousOwners, dev.Owner) {
+				dev.PreviousOwners = append(dev.PreviousOwners, dev.Owner)
+			}
 			dev.Owner = *req.Owner
 		}
 		if req.Organization != nil {
@@ -279,6 +295,34 @@ func (s *Service) AssignDevice(ctx context.Context, caller *Caller, deviceID str
 	s.record(audit.Record{Actor: caller.actor(), Action: "device.assign", Target: deviceID, Reason: clip(req.Reason),
 		Evidence: c.Evidence{DecisionID: d.ID, ContextID: d.ContextID}, Details: changes})
 	return out, nil
+}
+
+// quarantineEpisode counts how many times the device has entered quarantine.
+// A reactivation approval is valid only for the episode it was requested in.
+func quarantineEpisode(d *c.Device) int {
+	n := 0
+	for _, t := range d.History {
+		if t.To == c.StateQuarantined {
+			n++
+		}
+	}
+	return n
+}
+
+// isOrWasOwner reports whether subject owns or ever owned the device.
+// Separation-of-duties checks use it so that temporarily un-assigning a
+// device never lets its owner approve or confirm trust for it.
+func isOrWasOwner(d *c.Device, subject string) bool {
+	return subject != "" && (d.Owner == subject || contains(d.PreviousOwners, subject))
+}
+
+func contains(l []string, v string) bool {
+	for _, x := range l {
+		if x == v {
+			return true
+		}
+	}
+	return false
 }
 
 func boolStr(b bool) string {
@@ -430,7 +474,20 @@ func (s *Service) ManageCredential(ctx context.Context, caller *Caller, deviceID
 				return errf(http.StatusConflict, "credential_inactive", "the credential is already %s", cr.Status)
 			}
 			dev.Credentials[i].Status, dev.Credentials[i].EndedAt, dev.Credentials[i].EndedReason = c.CredentialRevoked, &t, clip(req.Reason)
-			if activeCredential(dev).ID == "" && lifecycle.CanAuthenticate(dev.State) && dev.State != c.StateSuspended {
+			if cr.Status == c.CredentialPending && (dev.State == c.StatePendingApproval || dev.State == c.StatePendingVerification) {
+				// The key being enrolled is compromised: end the enrollment and its approvals.
+				var err error
+				if dev.State, dev.History, err = lifecycle.Apply(dev.State, dev.History, lifecycle.Request{To: c.StateRevoked, Actor: caller.actor(),
+					Reason: "enrollment credential revoked: " + clip(req.Reason), At: now, Evidence: c.Evidence{DecisionID: d.ID}}); err != nil {
+					return err
+				}
+				for _, a := range st.Approvals {
+					if a.DeviceID == deviceID && a.Status == c.ApprovalPending {
+						a.Status = c.ApprovalRejected
+						a.Votes = append(a.Votes, c.ApprovalVote{By: Audience, Decision: "reject", Note: "enrollment credential revoked", At: t})
+					}
+				}
+			} else if activeCredential(dev).ID == "" && lifecycle.CanAuthenticate(dev.State) && dev.State != c.StateSuspended {
 				// No valid credential remains: suspend until an approved recovery enrolls a new one.
 				var err error
 				if dev.State, dev.History, err = lifecycle.Apply(dev.State, dev.History, lifecycle.Request{To: c.StateSuspended, Actor: caller.actor(),
@@ -439,8 +496,8 @@ func (s *Service) ManageCredential(ctx context.Context, caller *Caller, deviceID
 				}
 			}
 		case "confirm_hardware":
-			if dev.Owner != "" && dev.Owner == caller.subject() {
-				return errf(http.StatusForbidden, "owner_confirmation", "the device's owner cannot confirm their own device's key protection")
+			if isOrWasOwner(dev, caller.subject()) {
+				return errf(http.StatusForbidden, "owner_confirmation", "the device's owner (current or past) cannot confirm their own device's key protection")
 			}
 			if cr.ClaimedProtection != c.KeyProtectionHardware || cr.Status != c.CredentialActive && cr.Status != c.CredentialPending {
 				return errf(http.StatusConflict, "not_hardware_claim", "only an active or pending hardware-claimed credential can be confirmed")
@@ -490,13 +547,10 @@ func (s *Service) ConfirmPosture(ctx context.Context, caller *Caller, deviceID s
 	}
 	s.mu.Lock()
 	dev := s.st.Devices[deviceID]
-	owner := ""
-	if dev != nil {
-		owner = dev.Owner
-	}
+	owned := dev != nil && isOrWasOwner(dev, caller.subject())
 	s.mu.Unlock()
-	if owner != "" && owner == caller.subject() {
-		return "", errf(http.StatusForbidden, "owner_confirmation", "the device's owner cannot confirm their own device's posture")
+	if owned {
+		return "", errf(http.StatusForbidden, "owner_confirmation", "the device's owner (current or past) cannot confirm their own device's posture")
 	}
 	now := s.now()
 	obs := []c.Observation{{Key: req.Key, Value: clip(req.Value), Status: req.Status, Detail: clip(req.Note),

@@ -84,8 +84,8 @@ func (s *Service) DecideApproval(ctx context.Context, caller *Caller, approvalID
 			return errf(http.StatusForbidden, "self_approval", "you cannot decide your own request; an independent approver is required")
 		}
 		if a.DeviceID != "" {
-			if dev := st.Devices[a.DeviceID]; dev != nil && dev.Owner != "" && dev.Owner == who {
-				return errf(http.StatusForbidden, "owner_approval", "the device's owner cannot approve trust for their own device")
+			if dev := st.Devices[a.DeviceID]; dev != nil && isOrWasOwner(dev, who) {
+				return errf(http.StatusForbidden, "owner_approval", "the device's owner (current or past) cannot approve trust for their own device")
 			}
 		}
 		for _, v := range a.Votes {
@@ -170,6 +170,10 @@ func (s *Service) applyApprovalLocked(st *registry.State, a *c.Approval, now tim
 		if dev == nil {
 			return errf(http.StatusNotFound, "not_found", "unknown device")
 		}
+		if a.Payload["quarantineEpisode"] != itoa(quarantineEpisode(dev)) || !dev.QuarantineHold {
+			return errf(http.StatusConflict, "approval_stale", "the device's quarantine changed after this release was requested; request it again")
+		}
+		dev.QuarantineHold = false
 		var err error
 		if dev.State, dev.History, err = lifecycle.Apply(dev.State, dev.History, lifecycle.Request{To: c.StateActive,
 			Actor: c.Actor{Kind: c.ActorHuman, ID: a.RequestedBy.ID}, Reason: a.Payload["reason"], At: now,
@@ -186,6 +190,7 @@ func (s *Service) applyApprovalLocked(st *registry.State, a *c.Approval, now tim
 			Actor: sys, Reason: "approved recovery: " + a.Payload["reason"], At: now, Evidence: ev}); err != nil {
 			return err
 		}
+		dev.QuarantineHold = false // the independent recovery approval covers the release
 		t := now.UTC()
 		for i := range dev.Credentials { // the old keys are untrusted from here on, forever
 			if dev.Credentials[i].Status == c.CredentialActive || dev.Credentials[i].Status == c.CredentialPending || dev.Credentials[i].Status == c.CredentialExpired {

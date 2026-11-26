@@ -42,6 +42,15 @@ var AdminOperations = []string{OpAdminRead, OpAdminEnrollment, OpAdminApprovals,
 
 const product = c.ProductID
 
+// AdminDeviceClassifications are the classifications whose devices may
+// perform administrative mutations in the default policy set.
+var AdminDeviceClassifications = []string{"administrative", "sovereign"}
+
+// RestrictionExempt lists operations emergency restrictions never block,
+// so that a restriction can always be inspected and lifted (lifting still
+// needs central permission and an administrative device proof).
+var RestrictionExempt = []string{OpAdminRead, OpAdminAudit, OpAdminEmergencyOn, OpAdminEmergencyOff}
+
 // DefaultSet is the initial HCG UEM policy set.
 //
 // Administrative reads and emergency ACTIVATION need only a centrally
@@ -54,9 +63,13 @@ func DefaultSet() Set {
 	adminRead := func(op, desc string) Rule {
 		return Rule{Operation: op, Product: product, Description: desc, RequireHuman: true, RequireCentral: true, OnlineCheck: true}
 	}
+	// Administrative mutations need a device whose classification itself
+	// required independent approval: a stolen HCG Connect token alone (which
+	// can self-enroll a "personal" device) is never enough.
 	adminMut := func(op, desc string) Rule {
 		return Rule{Operation: op, Product: product, Description: desc, RequireHuman: true, RequireCentral: true,
-			RequireDevice: true, RequireOwnDevice: true, OnlineCheck: true, ContextTTL: ttl(2 * time.Minute), SingleUse: true}
+			RequireDevice: true, RequireOwnDevice: true, AllowedClassifications: AdminDeviceClassifications,
+			OnlineCheck: true, ContextTTL: ttl(2 * time.Minute), SingleUse: true}
 	}
 	return Set{Revision: 1, Rules: []Rule{
 		{Operation: OpAuthenticate, Product: product, Description: "Prove device identity for the signed-in person",

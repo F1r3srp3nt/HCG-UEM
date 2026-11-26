@@ -42,4 +42,15 @@ First development version of HCG UEM.
   - HCG Connect ES256/JWKS verifier and ERP App Access `/check` adapter, both fail-closed.
   - Go SDK, development CLI (`hcg-uem-devkey`), and a development administrative console with all 21 sections.
 - Native macOS client source: SwiftUI, CryptoKit Secure Enclave, Keychain, PKCE sign-in, posture collector.
-- Founder proposals: registry SQL (unapplied) and decisions F1–F12.
+- Founder proposals: registry SQL (unapplied) and decisions F1–F13.
+- Security hardening from an independent review (10 findings fixed, with regression tests):
+  - Revoked pending credentials can no longer be activated.
+  - Quarantine hold, with episode-bound reactivation approvals.
+  - Separation of duties now covers past owners, and ownership is frozen while an approval is pending.
+  - Administrative operations are pinned to the admin organisation.
+  - Administrative mutations require Administrative or Sovereign devices, with a one-time host bootstrap ceremony and a
+    data-directory lock.
+  - Restrictions can always be lifted.
+  - Challenge limits are keyed per requester.
+  - JWKS refetches are rate-limited.
+  - Recovery respects the classification's key assurance.

@@ -308,21 +308,28 @@ type DevicePermission struct {
 
 // Device is the full device profile held by the HCG UEM Device Registry.
 type Device struct {
-	DeviceID         string             `json:"deviceId"` // immutable public identifier, NOT a secret
-	DisplayName      string             `json:"displayName"`
-	Classification   string             `json:"classification"` // trust classification key
-	Category         DeviceCategory     `json:"category"`
-	Manufacturer     string             `json:"manufacturer,omitempty"`
-	Model            string             `json:"model,omitempty"`
-	HardwareRevision string             `json:"hardwareRevision,omitempty"`
-	OS               string             `json:"os,omitempty"`
-	OSVersion        string             `json:"osVersion,omitempty"`
-	Architecture     string             `json:"architecture,omitempty"`
-	Platform         string             `json:"platform,omitempty"` // platform capability registry key
-	Virtual          bool               `json:"virtual"`
-	Jailbroken       bool               `json:"jailbroken"` // declared or observed; never trusted for production admin
-	Experimental     bool               `json:"experimental"`
-	Owner            string             `json:"owner,omitempty"` // HCG Connect subject
+	DeviceID         string         `json:"deviceId"` // immutable public identifier, NOT a secret
+	DisplayName      string         `json:"displayName"`
+	Classification   string         `json:"classification"` // trust classification key
+	Category         DeviceCategory `json:"category"`
+	Manufacturer     string         `json:"manufacturer,omitempty"`
+	Model            string         `json:"model,omitempty"`
+	HardwareRevision string         `json:"hardwareRevision,omitempty"`
+	OS               string         `json:"os,omitempty"`
+	OSVersion        string         `json:"osVersion,omitempty"`
+	Architecture     string         `json:"architecture,omitempty"`
+	Platform         string         `json:"platform,omitempty"` // platform capability registry key
+	Virtual          bool           `json:"virtual"`
+	Jailbroken       bool           `json:"jailbroken"` // declared or observed; never trusted for production admin
+	Experimental     bool           `json:"experimental"`
+	Owner            string         `json:"owner,omitempty"` // HCG Connect subject
+	// PreviousOwners lists every earlier owner. Past owners are treated like
+	// the current owner for separation of duties (approvals, confirmations).
+	PreviousOwners []string `json:"previousOwners,omitempty"`
+	// QuarantineHold is set when the device enters quarantine and cleared
+	// only by an approved reactivation or recovery: no path back to active
+	// (e.g. via suspended) skips the independent approval.
+	QuarantineHold   bool               `json:"quarantineHold"`
 	Organization     string             `json:"organization,omitempty"`
 	Groups           []string           `json:"groups,omitempty"`
 	Environment      Environment        `json:"environment"`

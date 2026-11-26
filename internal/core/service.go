@@ -301,23 +301,39 @@ func (s *Service) decide(ctx context.Context, caller *Caller, op string, dev *ve
 	now := s.now()
 	s.mu.Lock()
 	rule, ok := s.st.Policies.Get(op)
-	org := o.orgOverride
-	if org == "" && dev != nil {
+	devOrg := ""
+	if dev != nil {
 		if d := s.st.Devices[dev.DeviceID]; d != nil {
-			org = d.Organization
+			devOrg = d.Organization
 		}
 	}
 	s.mu.Unlock()
-	if org == "" && caller != nil {
-		org = caller.Organization
+	// Organisations:
+	//  - Administrative operations act on the whole registry, so they are
+	//    authorized centrally ONLY in the configured admin organisation; a
+	//    caller-supplied organisation header is ignored for them.
+	//  - Other operations are authorized in the device's organisation (or,
+	//    without one, the organisation the caller names). The policy engine
+	//    refuses a device from a different organisation than the caller's.
+	callerOrg := ""
+	if caller != nil {
+		callerOrg = caller.Organization
 	}
-	if org == "" && isAdminOp(op) {
-		org = s.cfg.AdminOrganization
+	humanOrg, centralOrg := callerOrg, devOrg
+	if centralOrg == "" {
+		centralOrg = callerOrg
 	}
+	if isAdminOp(op) {
+		humanOrg, centralOrg = s.cfg.AdminOrganization, s.cfg.AdminOrganization
+	}
+	if o.orgOverride != "" {
+		centralOrg = o.orgOverride
+	}
+	org := centralOrg
 
 	var human *policy.Human
 	if caller != nil && caller.Identity != nil {
-		human = &policy.Human{Subject: caller.Identity.Subject, Organization: org, StepUp: caller.Identity.StepUpSatisfied()}
+		human = &policy.Human{Subject: caller.Identity.Subject, Organization: humanOrg, StepUp: caller.Identity.StepUpSatisfied()}
 		if f, mapped := s.cfg.Features[op]; mapped && ok {
 			human.CentralMapped = true
 			human.CentralChecked = true

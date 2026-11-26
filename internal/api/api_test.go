@@ -30,6 +30,11 @@ const (
 )
 
 func setup(t *testing.T) *httptest.Server {
+	srv, _ := setupSvc(t)
+	return srv
+}
+
+func setupSvc(t *testing.T) (*httptest.Server, *core.Service) {
 	t.Helper()
 	cfg := core.DefaultConfig(c.EnvDevelopment)
 	cfg.AdminOrganization = org
@@ -49,7 +54,48 @@ func setup(t *testing.T) *httptest.Server {
 	}
 	srv := httptest.NewServer(api.New(svc, console.FS(), false).Handler())
 	t.Cleanup(srv.Close)
-	return srv
+	return srv, svc
+}
+
+// hardwareClaim is a TEST signer that claims hardware protection, standing
+// in for a Secure Enclave key so admin-device flows can run in CI.
+type hardwareClaim struct{ *uem.SoftwareSigner }
+
+func (hardwareClaim) Protection() c.KeyProtection { return c.KeyProtectionHardware }
+
+func compliantPosture(id string) c.PostureReport {
+	return c.PostureReport{Schema: c.PostureSchema, DeviceID: id, CollectedAt: time.Now().UTC(), Collector: c.Collector{Product: "api-test", Platform: "linux"},
+		Observations: []c.Observation{{Key: "disk.encryption", Status: c.ObsPass}}}
+}
+
+// enrollAdmin enrolls an Administrative Device: bootstrapped when approver is nil.
+func enrollAdmin(t *testing.T, svc *core.Service, cl *uem.Client, name string, approver *uem.Client, approverDev *uem.Device) uem.Device {
+	t.Helper()
+	ctx := context.Background()
+	s := hardwareClaim{signer(t)}
+	res, err := cl.Enroll(ctx, s, uem.EnrollOptions{Environment: c.EnvDevelopment, Method: c.EnrollNativeClient, RequestedClass: "administrative",
+		Profile: c.DeviceDescriptor{DisplayName: name, Category: c.CategoryComputer, Platform: "linux"}})
+	if err != nil || res.State != c.StatePendingApproval {
+		t.Fatalf("admin enroll: %+v %v", res, err)
+	}
+	if approver == nil {
+		if _, err := svc.BootstrapApprove(res.ApprovalID, "test operator", "first administrator"); err != nil {
+			t.Fatal(err)
+		}
+	} else {
+		p, err := approver.Prove(ctx, *approverDev, policy.OpAdminApprovals, "")
+		if err != nil || !p.Allowed {
+			t.Fatalf("approver proof: %+v %v", p, err)
+		}
+		if err := approver.Do(ctx, http.MethodPost, "/v1/admin/approvals/"+res.ApprovalID+"/decision", p.ContextID, map[string]string{"decision": "approve"}, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	d := uem.Device{DeviceID: res.DeviceID, CredentialID: res.CredentialID, Signer: s}
+	if st, err := cl.ReportPosture(ctx, d, compliantPosture(d.DeviceID)); err != nil || st != c.ComplianceCompliant {
+		t.Fatalf("admin posture: %s %v", st, err)
+	}
+	return d
 }
 
 func signer(t *testing.T) *uem.SoftwareSigner {
@@ -73,13 +119,13 @@ func enrollSelf(t *testing.T, cl *uem.Client, name string) uem.Device {
 }
 
 func TestAPIEndToEnd(t *testing.T) {
-	srv := setup(t)
+	srv, svc := setupSvc(t)
 	ctx := context.Background()
 	a := uem.New(srv.URL, "tok-a")
 	b := uem.New(srv.URL, "tok-b")
 	u := uem.New(srv.URL, "tok-u")
-	devA := enrollSelf(t, a, "Admin A workstation")
-	devB := enrollSelf(t, b, "Admin B workstation")
+	devA := enrollAdmin(t, svc, a, "Admin A workstation", nil, nil)
+	devB := enrollAdmin(t, svc, b, "Admin B workstation", a, &devA)
 	devU := enrollSelf(t, u, "User laptop")
 
 	// Device authentication → context → relying-service introspection.

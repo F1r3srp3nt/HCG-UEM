@@ -134,7 +134,9 @@ func (s Set) Get(op string) (Rule, bool) {
 
 // Human is what the service established about the person.
 type Human struct {
-	Subject      string
+	Subject string
+	// Organization the person is acting in (as authorized centrally); ""
+	// when the caller named none.
 	Organization string
 	StepUp       bool
 	// CentralChecked: a central App Access check ran. CentralDenied holds
@@ -191,9 +193,10 @@ func (s Set) Evaluate(in Input) Result {
 	var rs []c.Reason
 	deny := func(layer, code, msg string) { rs = append(rs, c.Reason{Layer: layer, Code: code, Message: msg}) }
 
-	// Emergency restrictions are evaluated first and can only deny.
+	// Emergency restrictions are evaluated first and can only deny. The
+	// operations needed to inspect and lift them are exempt.
 	for _, x := range in.Restrictions {
-		if !x.Active(in.Now) {
+		if !x.Active(in.Now) || has(RestrictionExempt, r.Operation) {
 			continue
 		}
 		if restrictionMatches(x, r, in) {
