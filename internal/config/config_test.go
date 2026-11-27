@@ -32,3 +32,12 @@ func TestUnsafeCombinationsRejected(t *testing.T) {
 		t.Fatal("unknown field accepted")
 	}
 }
+
+func TestDeviceStatusNeverEnabledInProduction(t *testing.T) {
+	b, _ := os.ReadFile("../../config/production.example.json")
+	p := filepath.Join(t.TempDir(), "c.json")
+	os.WriteFile(p, []byte(strings.Replace(string(b), `"enabled": false`, `"enabled": true`, 1)), 0o600)
+	if _, err := Load(p); err == nil {
+		t.Fatal("draft device-status interface enabled in production")
+	}
+}

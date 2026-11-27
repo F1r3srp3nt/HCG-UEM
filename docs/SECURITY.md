@@ -39,6 +39,7 @@
 | Random `kid` values amplify JWKS fetches | Unknown-key refetch at most once per 30 s | — |
 | Recovery restores a class without its key assurance | Recovery waits for approval when the new key does not meet the class | — |
 | Bootstrap misuse | One-time, administrative-only, host-only, data-directory lock, audited | `TestBootstrapIsOneTimeAndAdministrativeOnly` |
+| Consumer (e.g. HCG Nexus) treats a status document as trust | `consumerMayAuthorize: false`; UEM-computed `standing`; documents expire (≤ 5 min); owner-only, read-only; draft refused in production | `internal/core/devicestatus_test.go` |
 | Malformed or oversized input, unknown fields | `DisallowUnknownFields`, 512 KiB limit, strict ID and key regexes | `TestAPIHardening` |
 | Console XSS | DOM building with `textContent` only; strict CSP (`script-src 'self'`); no inline code | — |
 

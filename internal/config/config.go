@@ -38,6 +38,20 @@ type Connect struct {
 	DevelopmentGrants []connect.DevGrant      `json:"developmentGrants,omitempty"`
 }
 
+// Integrations configures optional consumer interfaces.
+type Integrations struct {
+	DeviceStatus DeviceStatus `json:"deviceStatus"`
+}
+
+// DeviceStatus configures the DRAFT read-only hcg.uem.device-status/1
+// interface. It cannot be enabled in production until founder review (F14).
+type DeviceStatus struct {
+	Enabled bool `json:"enabled"`
+	// AllowedApps: HCG Connect app names (trustedClients[].app) that may read it. Empty = any trusted client.
+	AllowedApps []string `json:"allowedApps,omitempty"`
+	TTLSeconds  int      `json:"ttlSeconds,omitempty"`
+}
+
 // File is the configuration document.
 type File struct {
 	Contract          string                     `json:"contract"`
@@ -50,6 +64,7 @@ type File struct {
 	Console           bool                       `json:"console"`
 	HCGConnect        Connect                    `json:"hcgConnect"`
 	AdminOrganization string                     `json:"adminOrganization,omitempty"`
+	Integrations      Integrations               `json:"integrations"`
 	Features          map[string]connect.Feature `json:"features"`
 }
 
@@ -103,6 +118,12 @@ func (f File) Validate() error {
 		if ft.ProductID == "" || ft.FeatureKey == "" {
 			return fmt.Errorf("feature mapping for %s needs productId and featureKey", op)
 		}
+	}
+	if f.Integrations.DeviceStatus.Enabled && f.Environment == c.EnvProduction {
+		return errors.New("integrations.deviceStatus is a draft interface and cannot be enabled in production before founder review (F14)")
+	}
+	if t := f.Integrations.DeviceStatus.TTLSeconds; t < 0 || t > 300 {
+		return errors.New("integrations.deviceStatus.ttlSeconds must be between 1 and 300")
 	}
 	if (f.TLSCertFile == "") != (f.TLSKeyFile == "") {
 		return errors.New("tlsCertFile and tlsKeyFile must be set together")

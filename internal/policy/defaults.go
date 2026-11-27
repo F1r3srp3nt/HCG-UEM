@@ -18,6 +18,9 @@ const (
 	OpPostureReport    = "uem.posture.report"
 	OpCredentialRotate = "uem.credential.rotate"
 	OpEnrollSelf       = "uem.enroll.self"
+	// OpDeviceStatusRead: the signed-in owner reads the read-only device
+	// status document of one of their own devices (e.g. from HCG Nexus).
+	OpDeviceStatusRead = "uem.device.status.read"
 
 	OpAdminRead           = "uem.admin.devices.read"
 	OpAdminEnrollment     = "uem.admin.enrollment.manage"
@@ -49,7 +52,9 @@ var AdminDeviceClassifications = []string{"administrative", "sovereign"}
 // RestrictionExempt lists operations emergency restrictions never block,
 // so that a restriction can always be inspected and lifted (lifting still
 // needs central permission and an administrative device proof).
-var RestrictionExempt = []string{OpAdminRead, OpAdminAudit, OpAdminEmergencyOn, OpAdminEmergencyOff}
+// Read-only status operations are exempt as well, so that a restricted
+// device's status (which shows the restriction) stays visible.
+var RestrictionExempt = []string{OpAdminRead, OpAdminAudit, OpAdminEmergencyOn, OpAdminEmergencyOff, OpDeviceStatus, OpDeviceStatusRead}
 
 // DefaultSet is the initial HCG UEM policy set.
 //
@@ -76,6 +81,8 @@ func DefaultSet() Set {
 			RequireHuman: true, RequireDevice: true, RequireOwnDevice: true, ContextTTL: ttl(5 * time.Minute)},
 		{Operation: OpDeviceStatus, Product: product, Description: "Read own device status",
 			RequireHuman: true, RequireDevice: true, RequireOwnDevice: true, AllowNonOperational: true},
+		{Operation: OpDeviceStatusRead, Product: product, Description: "Read the status document of one's own device (read-only; grants nothing)",
+			RequireHuman: true},
 		{Operation: OpPostureReport, Product: product, Description: "Submit a posture report (self-reported evidence)",
 			RequireDevice: true, AllowNonOperational: true},
 		{Operation: OpCredentialRotate, Product: product, Description: "Rotate the device credential (proof with current key)",

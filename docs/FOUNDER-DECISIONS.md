@@ -18,8 +18,9 @@ That is deliberate.
 | F9 | **Step-up authentication.** HCG Connect issues no `aal`/`amr`. Rules that need step-up therefore always deny. Decide whether to enable MFA in HCG Connect. | HCG Connect | — | — |
 | F10 | **Offline grace.** No offline authorization is granted. Decide if any product may work offline, for which operations, and for how long. | Policies | `AUTHORIZATION-AND-REVOCATION.md` | — |
 | F11 | **JWT algorithm.** HCG UEM, like HCG Server and Nexus, accepts ES256 only. hakmicapitalgroup docs mention "RS256/ES256". Confirm the issuer's algorithm. | HCG Connect | `DISCOVERY.md` §6 | — |
-| F13 | **First-administrator bootstrap ceremony.** `hcg-uem -bootstrap-approve` lets the host operator approve the first Administrative Device. Decide who may perform it (proposed: the founder, on the production host, with a witness), and record it in the founder's own records as well as the Audit Vault. | HCG UEM host | `docs/TRUST-AND-LIFECYCLE.md` | Revoke the device; re-run the ceremony |
 | F12 | **ERP device inventory linkage.** ERP has no device or asset tables. Decide whether ERP should own inventory records that reference HCG Device IDs. | HCG ERP | — | — |
+| F13 | **First-administrator bootstrap ceremony.** `hcg-uem -bootstrap-approve` lets the host operator approve the first Administrative Device. Decide who may perform it (proposed: the founder, on the production host, with a witness), and record it in the founder's own records as well as the Audit Vault. | HCG UEM host | `docs/TRUST-AND-LIFECYCLE.md` | Revoke the device; re-run the ceremony |
+| F14 | **Read-only device status for HCG Nexus** (`hcg.uem.device-status/1`, draft). It is refused in production until you have reviewed HCG UEM's security architecture, recovery procedures and central governance. It also needs an HCG Connect client for HCG Nexus (not issued; none is invented). Decide whether reading it needs a central App Access feature, or only the owner's sign-in. | HCG UEM, HCG Nexus, HCG Connect | `docs/integrations/DEVICE-STATUS.md` | Disable `integrations.deviceStatus` |
 
 ## How to approve
 

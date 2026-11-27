@@ -12,5 +12,10 @@
     "trustedClients": [],
     "ecosystemApi": "https://beta.hakmicapitalgroup.com/api/public/ecosystem/v1"
   },
-  "features": {}
+  "features": {},
+  "integrations": {
+    "deviceStatus": {
+      "enabled": false
+    }
+  }
 }

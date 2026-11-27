@@ -121,6 +121,11 @@ func run(path string) error {
 		sc.Features[k] = v
 	}
 	sc.AdminOrganization = cfg.AdminOrganization
+	sc.DeviceStatus = core.DeviceStatusConfig{Enabled: cfg.Integrations.DeviceStatus.Enabled, AllowedApps: cfg.Integrations.DeviceStatus.AllowedApps,
+		TTL: time.Duration(cfg.Integrations.DeviceStatus.TTLSeconds) * time.Second}
+	if sc.DeviceStatus.Enabled {
+		log.Printf("hcg-uem: DRAFT device-status interface (hcg.uem.device-status/1) enabled for %s", cfg.Environment)
+	}
 	if len(sc.Features) == 0 {
 		log.Printf("hcg-uem: no central App Access features are mapped; administrative operations are refused (permission_not_configured)")
 	}

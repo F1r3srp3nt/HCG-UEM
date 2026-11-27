@@ -1,0 +1,58 @@
+{
+  "schema": "hcg.uem.device-status/1",
+  "contractStatus": "draft-not-for-production",
+  "issuer": "hcg.uem",
+  "environment": "development",
+  "issuedAt": "2026-11-26T12:00:00Z",
+  "expiresAt": "2026-11-26T12:01:00Z",
+  "authority": {
+    "trustDecidedBy": "hcg.uem",
+    "accessDecidedBy": "hcg.uem with HCG Connect and ERP App Access, per operation",
+    "consumerMayAuthorize": false
+  },
+  "device": {
+    "hcgDeviceId": "hcgd_ulfddtmaqn2jvj5dc7xenepj5i",
+    "displayName": "Legacy device",
+    "category": "computer",
+    "platform": "macos",
+    "standing": "restricted",
+    "trustInEffect": false,
+    "enrollment": {
+      "state": "enrolled",
+      "lifecycle": "enrolled",
+      "method": "native_client",
+      "enrolledAt": "2026-11-26T12:00:00Z"
+    },
+    "classification": {
+      "key": "legacy-gold",
+      "known": false,
+      "catalogRevision": 1,
+      "inEffect": false,
+      "notInEffect": [
+        {
+          "layer": "classification",
+          "code": "unknown_classification",
+          "message": "the recorded classification is not in HCG UEM's current trust catalog"
+        }
+      ]
+    },
+    "credential": {
+      "state": "valid",
+      "credentialId": "cred_pqffphtgziwoewkgax75azfxnm",
+      "fingerprint": "1c2de38cdd82cf3c93bc18b2c9f6a5f325d0c43d8f0ff46f65f13847354439d6",
+      "expiresAt": "2027-11-26T12:00:00Z",
+      "keyAssurance": "hardware_claimed",
+      "attestation": "none"
+    },
+    "posture": {
+      "compliance": "unknown",
+      "freshness": "none",
+      "maxAgeSeconds": 604800
+    },
+    "flags": {
+      "jailbroken": false,
+      "virtual": false,
+      "experimental": false
+    }
+  }
+}

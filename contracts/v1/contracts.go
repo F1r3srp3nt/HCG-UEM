@@ -566,3 +566,121 @@ type Error struct {
 type ErrorBody struct {
 	Error Error `json:"error"`
 }
+
+// DeviceStatusSchema identifies the read-only device-status document
+// (hcg.uem.device-status/1). HCG Nexus proposed a contract under this name
+// (HCG-Nexus docs/HCG-UEM.md); this is HCG UEM's DRAFT definition, which
+// supersedes that proposal's shape. See docs/integrations/DEVICE-STATUS.md.
+const DeviceStatusSchema = "hcg.uem.device-status/1"
+
+// DeviceStatusContractStatus marks the document as not approved for production.
+const DeviceStatusContractStatus = "draft-not-for-production"
+
+// DeviceStatusDocument is a read-only statement of what HCG UEM currently
+// records about one device. It is evidence for display only: a consumer
+// (e.g. HCG Nexus) must never derive trust or authorization from it, must
+// treat it as unknown after ExpiresAt, and must treat any value it does not
+// recognise as unknown/not in effect.
+type DeviceStatusDocument struct {
+	Schema         string           `json:"schema"`
+	ContractStatus string           `json:"contractStatus"`
+	Issuer         string           `json:"issuer"`
+	Environment    Environment      `json:"environment"`
+	IssuedAt       time.Time        `json:"issuedAt"`
+	ExpiresAt      time.Time        `json:"expiresAt"`
+	Authority      StatusAuthority  `json:"authority"`
+	Device         DeviceStatusBody `json:"device"`
+}
+
+// StatusAuthority states who decides. ConsumerMayAuthorize is always false.
+type StatusAuthority struct {
+	TrustDecidedBy       string `json:"trustDecidedBy"`       // "hcg.uem"
+	AccessDecidedBy      string `json:"accessDecidedBy"`      // "hcg.uem + HCG Connect + ERP App Access, per operation"
+	ConsumerMayAuthorize bool   `json:"consumerMayAuthorize"` // always false
+}
+
+// Standing values (computed by HCG UEM; suspension, quarantine and
+// revocation override everything else).
+const (
+	StandingGood        = "good"
+	StandingRestricted  = "restricted"
+	StandingPending     = "pending"
+	StandingSuspended   = "suspended"
+	StandingQuarantined = "quarantined"
+	StandingRevoked     = "revoked"
+	StandingRetired     = "retired"
+)
+
+// DeviceStatusBody is the device section of a status document.
+type DeviceStatusBody struct {
+	DeviceID       string               `json:"hcgDeviceId"`
+	DisplayName    string               `json:"displayName"`
+	Category       DeviceCategory       `json:"category"`
+	Platform       string               `json:"platform,omitempty"`
+	Standing       string               `json:"standing"`
+	TrustInEffect  bool                 `json:"trustInEffect"`
+	Enrollment     EnrollmentStatusView `json:"enrollment"`
+	Classification ClassificationView   `json:"classification"`
+	Credential     CredentialStatusView `json:"credential"`
+	Posture        PostureStatusView    `json:"posture"`
+	Flags          DeviceFlags          `json:"flags"`
+	Restrictions   []Reason             `json:"restrictions,omitempty"`
+}
+
+// EnrollmentStatusView summarises enrollment and the exact lifecycle state.
+type EnrollmentStatusView struct {
+	State      string           `json:"state"` // pending | enrolled | ended
+	Lifecycle  LifecycleState   `json:"lifecycle"`
+	Method     EnrollmentMethod `json:"method"`
+	EnrolledAt *time.Time       `json:"enrolledAt,omitempty"`
+}
+
+// ClassificationView is resolved from HCG UEM's authoritative trust catalog.
+// Known=false means the recorded key is not in the current catalog: it is
+// reported as unknown and never mapped to anything else.
+type ClassificationView struct {
+	Key             string   `json:"key"`
+	Known           bool     `json:"known"`
+	Name            string   `json:"name,omitempty"`
+	Tier            *int     `json:"tier,omitempty"` // display only; never an identity or an ordering of privileges
+	CatalogRevision int64    `json:"catalogRevision"`
+	InEffect        bool     `json:"inEffect"`
+	NotInEffect     []Reason `json:"notInEffect,omitempty"`
+}
+
+// CredentialStatusView describes the device credential's validity.
+type CredentialStatusView struct {
+	State               string            `json:"state"` // valid | expiring | expired | revoked | retired | pending | none
+	CredentialID        string            `json:"credentialId,omitempty"`
+	Fingerprint         string            `json:"fingerprint,omitempty"`
+	ExpiresAt           *time.Time        `json:"expiresAt,omitempty"`
+	KeyAssurance        KeyAssurance      `json:"keyAssurance,omitempty"`
+	Attestation         AttestationStatus `json:"attestation,omitempty"`
+	LastVerifiedProofAt *time.Time        `json:"lastVerifiedProofAt,omitempty"`
+}
+
+// PostureStatusView reports compliance and evidence freshness.
+type PostureStatusView struct {
+	Compliance    ComplianceStatus        `json:"compliance"`
+	Freshness     string                  `json:"freshness"` // fresh | stale | none
+	LastReportAt  *time.Time              `json:"lastReportAt,omitempty"`
+	MaxAgeSeconds int64                   `json:"maxAgeSeconds"`
+	Observations  []ObservationStatusView `json:"observations,omitempty"`
+}
+
+// ObservationStatusView is one observation without its free-text value.
+type ObservationStatusView struct {
+	Key        string            `json:"key"`
+	Status     ObservationStatus `json:"status"`
+	Source     Provenance        `json:"source"`
+	ObservedAt time.Time         `json:"observedAt"`
+	AgeSeconds int64             `json:"ageSeconds"`
+	Fresh      bool              `json:"fresh"`
+}
+
+// DeviceFlags are risk flags. They only ever remove eligibility.
+type DeviceFlags struct {
+	Jailbroken   bool `json:"jailbroken"`
+	Virtual      bool `json:"virtual"`
+	Experimental bool `json:"experimental"`
+}

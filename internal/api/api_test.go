@@ -38,6 +38,7 @@ func setupSvc(t *testing.T) (*httptest.Server, *core.Service) {
 	t.Helper()
 	cfg := core.DefaultConfig(c.EnvDevelopment)
 	cfg.AdminOrganization = org
+	cfg.DeviceStatus.Enabled = true
 	auth := &connect.DevAuthority{}
 	for _, op := range policy.AdminOperations {
 		cfg.Features[op] = connect.Feature{ProductID: "hcg.uem", FeatureKey: "proposed." + op}
@@ -243,5 +244,27 @@ func TestAPIHardening(t *testing.T) {
 	resp, _ = http.Get(srv.URL + "/v1/capabilities/platforms")
 	if resp.StatusCode != 200 {
 		t.Fatal("platforms")
+	}
+}
+
+func TestAPIDeviceStatus(t *testing.T) {
+	srv := setup(t)
+	ctx := context.Background()
+	u := uem.New(srv.URL, "tok-u")
+	dev := enrollSelf(t, u, "User laptop")
+	doc, err := u.OwnerDeviceStatus(ctx, dev.DeviceID)
+	if err != nil || doc.Schema != c.DeviceStatusSchema || doc.Device.Standing != c.StandingGood || doc.Authority.ConsumerMayAuthorize {
+		t.Fatalf("%+v %v", doc, err)
+	}
+	self, err := u.SelfDeviceStatus(ctx, dev)
+	if err != nil || self.Device.DeviceID != dev.DeviceID {
+		t.Fatalf("%+v %v", self, err)
+	}
+	// Someone else's device is not found; no token is refused.
+	if _, err := uem.New(srv.URL, "tok-a").OwnerDeviceStatus(ctx, dev.DeviceID); err == nil {
+		t.Fatal("another person read the status")
+	}
+	if _, err := uem.New(srv.URL, "").OwnerDeviceStatus(ctx, dev.DeviceID); err == nil {
+		t.Fatal("anonymous status read")
 	}
 }

@@ -258,5 +258,11 @@
       "productId": "hcg.uem",
       "featureKey": "uem.recovery.manage"
     }
+  },
+  "integrations": {
+    "deviceStatus": {
+      "enabled": true,
+      "ttlSeconds": 60
+    }
   }
 }

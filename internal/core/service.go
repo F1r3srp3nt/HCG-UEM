@@ -50,6 +50,21 @@ type Config struct {
 	CodeMaxTTL         time.Duration
 	ApprovalTTL        time.Duration
 	CodeMaxBadAttempts int
+	// DeviceStatus configures the read-only hcg.uem.device-status/1 interface.
+	DeviceStatus DeviceStatusConfig
+}
+
+// DeviceStatusConfig gates the read-only device-status interface. It is a
+// DRAFT integration: New refuses to enable it in production until the
+// founder has reviewed HCG UEM's security architecture, recovery
+// procedures and central governance (docs/FOUNDER-DECISIONS.md, F14).
+type DeviceStatusConfig struct {
+	Enabled bool
+	// AllowedApps limits which HCG Connect apps (TrustedClient.App) may
+	// read it; empty = any trusted client.
+	AllowedApps []string
+	// TTL of an issued document; consumers treat it as unknown afterwards.
+	TTL time.Duration
 }
 
 // DefaultConfig returns safe defaults for env.
@@ -173,6 +188,12 @@ func New(cfg Config, store registry.Store, log *audit.Log, v connect.Verifier, a
 	}
 	if cfg.Features == nil {
 		cfg.Features = map[string]connect.Feature{}
+	}
+	if cfg.DeviceStatus.Enabled && cfg.Environment == c.EnvProduction {
+		return nil, errors.New("the draft device-status interface cannot be enabled in production before founder review (F14)")
+	}
+	if cfg.DeviceStatus.TTL <= 0 || cfg.DeviceStatus.TTL > 5*time.Minute {
+		cfg.DeviceStatus.TTL = 60 * time.Second
 	}
 	st, err := store.Load()
 	if errors.Is(err, registry.ErrNoState) {

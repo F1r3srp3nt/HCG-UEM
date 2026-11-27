@@ -280,6 +280,31 @@ func (cl *Client) ReportPosture(ctx context.Context, d Device, report c.PostureR
 	return out.Compliance, err
 }
 
+// OwnerDeviceStatus reads the DRAFT hcg.uem.device-status/1 document of a
+// device assigned to the token's person. The document is display evidence
+// only: never derive trust or authorization from it, and treat it as
+// unknown after ExpiresAt.
+func (cl *Client) OwnerDeviceStatus(ctx context.Context, deviceID string) (c.DeviceStatusDocument, error) {
+	var doc c.DeviceStatusDocument
+	err := cl.Do(ctx, http.MethodGet, "/v1/me/devices/"+deviceID+"/device-status", "", nil, &doc)
+	return doc, err
+}
+
+// SelfDeviceStatus proves the device (uem.device.status) and returns its status document.
+func (cl *Client) SelfDeviceStatus(ctx context.Context, d Device) (c.DeviceStatusDocument, error) {
+	ch, err := cl.RequestChallenge(ctx, d.DeviceID, "uem.device.status", "")
+	if err != nil {
+		return c.DeviceStatusDocument{}, err
+	}
+	p, err := d.SignChallenge(ch, "")
+	if err != nil {
+		return c.DeviceStatusDocument{}, err
+	}
+	var doc c.DeviceStatusDocument
+	err = cl.Do(ctx, http.MethodPost, "/v1/devices/self/device-status", "", p, &doc)
+	return doc, err
+}
+
 // Rotate replaces the device credential with newSigner's key.
 func (cl *Client) Rotate(ctx context.Context, d Device, newSigner Signer) (Device, error) {
 	binding := sha256Hex([]byte("hcg.uem.rotate-binding/1\n" + newSigner.PublicKey() + "\n" + string(newSigner.Protection())))

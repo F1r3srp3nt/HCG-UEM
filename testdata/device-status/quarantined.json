@@ -1,0 +1,96 @@
+{
+  "schema": "hcg.uem.device-status/1",
+  "contractStatus": "draft-not-for-production",
+  "issuer": "hcg.uem",
+  "environment": "development",
+  "issuedAt": "2026-11-26T12:00:00Z",
+  "expiresAt": "2026-11-26T12:01:00Z",
+  "authority": {
+    "trustDecidedBy": "hcg.uem",
+    "accessDecidedBy": "hcg.uem with HCG Connect and ERP App Access, per operation",
+    "consumerMayAuthorize": false
+  },
+  "device": {
+    "hcgDeviceId": "hcgd_n2mgldwwag7tyt6koxiuwlsoxi",
+    "displayName": "Employee MacBook",
+    "category": "computer",
+    "platform": "macos",
+    "standing": "quarantined",
+    "trustInEffect": false,
+    "enrollment": {
+      "state": "enrolled",
+      "lifecycle": "quarantined",
+      "method": "native_client",
+      "enrolledAt": "2026-11-26T12:00:00Z"
+    },
+    "classification": {
+      "key": "personal",
+      "known": true,
+      "name": "Personal Device",
+      "tier": 1,
+      "catalogRevision": 1,
+      "inEffect": false,
+      "notInEffect": [
+        {
+          "layer": "lifecycle",
+          "code": "device_quarantined",
+          "message": "no classification is in effect while the device is quarantined"
+        }
+      ]
+    },
+    "credential": {
+      "state": "valid",
+      "credentialId": "cred_4oo4wmjjc7tr63rhttqm4cfzvi",
+      "fingerprint": "d1594e756acdcf0663f2c64c9ca27e0abe534411463d78c47b2531988b8a2d9d",
+      "expiresAt": "2027-11-26T12:00:00Z",
+      "keyAssurance": "hardware_claimed",
+      "attestation": "none",
+      "lastVerifiedProofAt": "2026-11-26T12:00:00Z"
+    },
+    "posture": {
+      "compliance": "compliant",
+      "freshness": "fresh",
+      "lastReportAt": "2026-11-26T12:00:00Z",
+      "maxAgeSeconds": 604800,
+      "observations": [
+        {
+          "key": "disk.encryption",
+          "status": "pass",
+          "source": "self_reported",
+          "observedAt": "2026-11-26T12:00:00Z",
+          "ageSeconds": 0,
+          "fresh": true
+        },
+        {
+          "key": "system.integrity_protection",
+          "status": "pass",
+          "source": "self_reported",
+          "observedAt": "2026-11-26T12:00:00Z",
+          "ageSeconds": 0,
+          "fresh": true
+        },
+        {
+          "key": "gatekeeper.enabled",
+          "status": "pass",
+          "source": "self_reported",
+          "observedAt": "2026-11-26T12:00:00Z",
+          "ageSeconds": 0,
+          "fresh": true
+        },
+        {
+          "key": "os.version",
+          "status": "info",
+          "source": "self_reported",
+          "observedAt": "2026-11-26T12:00:00Z",
+          "ageSeconds": 0,
+          "fresh": true
+        }
+      ]
+    },
+    "flags": {
+      "jailbroken": false,
+      "virtual": false,
+      "experimental": false
+    }
+  }
+}

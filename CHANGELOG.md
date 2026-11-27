@@ -43,6 +43,14 @@ First development version of HCG UEM.
   - Go SDK, development CLI (`hcg-uem-devkey`), and a development administrative console with all 21 sections.
 - Native macOS client source: SwiftUI, CryptoKit Secure Enclave, Keychain, PKCE sign-in, posture collector.
 - Founder proposals: registry SQL (unapplied) and decisions F1–F13.
+- Draft read-only device-status interface `hcg.uem.device-status/1`, coordinated with HCG Nexus's proposal:
+  - UEM computes `standing` and `trustInEffect`; suspension, quarantine and revocation override everything.
+  - Classification is resolved only from the trust catalog; unknown keys stay unknown.
+  - Reports credential validity and evidence freshness with provenance.
+  - Jailbreak and other risk flags only remove eligibility.
+  - Owner-only, read-only, with short-lived documents.
+  - Refused in production pending founder review (F14).
+  - Example documents in `testdata/device-status/`.
 - Security hardening from an independent review (10 findings fixed, with regression tests):
   - Revoked pending credentials can no longer be activated.
   - Quarantine hold, with episode-bound reactivation approvals.

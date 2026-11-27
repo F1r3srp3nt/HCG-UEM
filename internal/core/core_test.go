@@ -45,6 +45,7 @@ func newHarness(t *testing.T, env c.Environment) *harness {
 		store: &registry.MemStore{}, log: audit.NewMemory()}
 	cfg := DefaultConfig(env)
 	cfg.AdminOrganization = org
+	cfg.DeviceStatus.Enabled = env != c.EnvProduction // draft interface: never in production
 	for _, op := range policy.AdminOperations {
 		cfg.Features[op] = connect.Feature{ProductID: "hcg.uem", FeatureKey: "proposed." + op}
 	}

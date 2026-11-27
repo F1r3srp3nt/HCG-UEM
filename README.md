@@ -106,6 +106,7 @@ docs/                   architecture, security and governance documentation
 | Audit Vault and recovery | [AUDIT-AND-RECOVERY](docs/AUDIT-AND-RECOVERY.md) |
 | HTTP API | [API](docs/API.md) |
 | Threat model | [SECURITY](docs/SECURITY.md) |
+| Read-only device status for HCG Nexus (draft, not in production) | [integrations/DEVICE-STATUS](docs/integrations/DEVICE-STATUS.md) |
 | Approvals needed | [FOUNDER-DECISIONS](docs/FOUNDER-DECISIONS.md) |
 | Roadmap | [ROADMAP](docs/ROADMAP.md) |
 

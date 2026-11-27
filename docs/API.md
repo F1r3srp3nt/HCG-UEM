@@ -29,6 +29,8 @@ Base URL (proposed): `https://uem.hakmicapitalgroup.com`. Development: `http://1
 | POST | `/v1/devices/self/posture` | proof (`uem.posture.report`, body = report bytes) | `{proof, report}` → `{compliance}` |
 | POST | `/v1/devices/self/credentials/rotate` | proof (`uem.credential.rotate`) + new-key proof | `{proof, newPublicKey, claimedProtection, newKeySignature}` → new credential |
 | GET | `/v1/me/devices` | bearer | Devices assigned to the caller |
+| GET | `/v1/me/devices/{id}/device-status` | bearer (current owner) | **DRAFT** read-only `hcg.uem.device-status/1` document. Disabled unless configured; never in production. See `docs/integrations/DEVICE-STATUS.md`. |
+| POST | `/v1/devices/self/device-status` | bearer + proof (`uem.device.status`) | **DRAFT** the same document, for the device itself |
 
 ## Administrative endpoints
 

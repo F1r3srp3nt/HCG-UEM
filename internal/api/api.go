@@ -57,6 +57,9 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("POST /v1/devices/self/posture", s.posture)
 	m.HandleFunc("POST /v1/devices/self/credentials/rotate", s.rotate)
 	m.HandleFunc("GET /v1/me/devices", s.myDevices)
+	// Read-only device status (hcg.uem.device-status/1, DRAFT; disabled unless configured, never in production).
+	m.HandleFunc("GET /v1/me/devices/{id}/device-status", s.ownerDeviceStatus)
+	m.HandleFunc("POST /v1/devices/self/device-status", s.selfDeviceStatus)
 
 	m.HandleFunc("GET /v1/admin/overview", s.overview)
 	m.HandleFunc("GET /v1/admin/devices", s.listDevices)
@@ -370,6 +373,29 @@ func (s *Server) myDevices(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"devices": d})
+}
+
+func (s *Server) ownerDeviceStatus(w http.ResponseWriter, r *http.Request) {
+	cl, ok := s.human(w, r)
+	if !ok {
+		return
+	}
+	doc, err := s.svc.OwnerDeviceStatus(r.Context(), cl, r.PathValue("id"))
+	respond(w, doc, err)
+}
+
+func (s *Server) selfDeviceStatus(w http.ResponseWriter, r *http.Request) {
+	cl, ok := s.human(w, r)
+	if !ok {
+		return
+	}
+	var req c.ProofSubmission
+	if err := decode(r, &req); err != nil {
+		writeErr(w, err)
+		return
+	}
+	doc, err := s.svc.SelfDeviceStatus(r.Context(), cl, req)
+	respond(w, doc, err)
 }
 
 // --- admin -----------------------------------------------------------------
